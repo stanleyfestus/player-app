@@ -5,6 +5,7 @@ import type {
   LoginInput,
   Player,
   PlayerStatus,
+  UpdatePlayerInput,
 } from './types';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
@@ -41,6 +42,9 @@ export const api = {
     }),
 
   getMyProfile: () => request<Player>('/players/me'),
+
+  updateMyProfile: (data: UpdatePlayerInput) =>
+    request<Player>('/players/me', { method: 'PATCH', body: JSON.stringify(data) }),
 
   adminLogin: ({ email, password }: LoginInput) =>
     request<AccessTokenResponse>('/admin/login', {

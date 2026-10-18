@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -7,13 +8,23 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
 import { CreatePlayerDto } from './dto/create-player.dto';
+import { UpdatePlayerDto } from './dto/update-player.dto';
+import { PlayerResponseDto } from './dto/player-response.dto';
+import { isAdult, MINIMUM_AGE } from './age';
 
-// Fields we NEVER want to send back to the browser, even by accident.
+// Fields we NEVER want to send back to the browser, even by accident
+// (the password hash, and the internal adult-confirmation timestamp).
 // Every method below runs its result through this before returning.
-function sanitize<T extends { passwordHash?: string }>(player: T) {
-  const { passwordHash, ...rest } = player;
-  return rest;
+// The cast is needed because Prisma types JSON columns as a generic
+// "any JSON value"; the response DTO describes their real shape.
+function sanitize(player: {
+  passwordHash?: string;
+  confirmedAdultAt?: Date;
+}): PlayerResponseDto {
+  const { passwordHash, confirmedAdultAt, ...rest } = player;
+  return rest as unknown as PlayerResponseDto;
 }
 
 @Injectable()
@@ -31,11 +42,33 @@ export class PlayersService {
       throw new ConflictException('An account with this email already exists');
     }
 
-    const { password, ...rest } = dto;
-    const passwordHash = await bcrypt.hash(password, 10);
+    // The real enforcement of the 18+ rule. The checkbox (confirmAdult) is
+    // only a declaration — this is what actually stops a minor, because it
+    // can't be skipped by editing the frontend.
+    const dateOfBirth = new Date(dto.dateOfBirth);
+    if (!isAdult(dateOfBirth)) {
+      throw new BadRequestException(
+        `You must be at least ${MINIMUM_AGE} years old to register`,
+      );
+    }
 
+    const passwordHash = await bcrypt.hash(dto.password, 10);
+
+    // Fields are listed explicitly (not `...dto`) so confirmAdult and the
+    // plain-text password can never end up in the database by accident.
     const player = await this.prisma.player.create({
-      data: { ...rest, passwordHash },
+      data: {
+        fullName: dto.fullName,
+        email: dto.email,
+        passwordHash,
+        dateOfBirth,
+        nationality: dto.nationality,
+        positions: dto.positions,
+        preferredFoot: dto.preferredFoot,
+        currentClub: { name: dto.currentClub.name },
+        videos: dto.videos.map((v) => ({ title: v.title, url: v.url })),
+        confirmedAdultAt: new Date(),
+      },
     });
     return sanitize(player);
   }
@@ -54,6 +87,39 @@ export class PlayersService {
     const player = await this.prisma.player.findUnique({ where: { id } });
     if (!player) throw new NotFoundException('Player not found');
     return sanitize(player);
+  }
+
+  // A player editing their OWN profile (PATCH /players/me). `id` comes from
+  // the verified token, never from the request body. Only fields that were
+  // actually sent are changed: undefined = leave alone, null = clear.
+  async updateOwnProfile(id: string, dto: UpdatePlayerDto) {
+    const existing = await this.prisma.player.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException('Player not found');
+
+    // Prisma wants a special marker (not plain null) to clear a JSON column.
+    // JSON round-trip also turns the DTO class instances into plain objects.
+    const json = (v: unknown) => (v === null ? Prisma.DbNull : JSON.parse(JSON.stringify(v)));
+
+    const data: Prisma.PlayerUpdateInput = {
+      fullName: dto.fullName,
+      nationality: dto.nationality,
+      positions: dto.positions,
+      preferredFoot: dto.preferredFoot,
+      avatarUrl: dto.avatarUrl,
+      phone: dto.phone,
+      height: dto.height,
+      weight: dto.weight,
+      bio: dto.bio,
+      isAvailableForTransfer: dto.isAvailableForTransfer,
+    };
+    if (dto.currentClub !== undefined) data.currentClub = json(dto.currentClub);
+    if (dto.videos !== undefined) data.videos = json(dto.videos);
+    if (dto.previousClubs !== undefined) data.previousClubs = json(dto.previousClubs);
+    if (dto.careerStats !== undefined) data.careerStats = json(dto.careerStats);
+    if (dto.socialLinks !== undefined) data.socialLinks = json(dto.socialLinks);
+
+    const updated = await this.prisma.player.update({ where: { id }, data });
+    return sanitize(updated);
   }
 
   async updateStatus(id: string, status: string) {

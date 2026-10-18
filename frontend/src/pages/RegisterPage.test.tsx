@@ -1,68 +1,142 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, it, expect, vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
+import { ChakraProvider } from '@chakra-ui/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import RegisterPage from './RegisterPage';
 import { api } from '../api';
+import theme from '../theme';
 
-// We don't want this test to make a real network request to a backend
+// We don't want these tests to make real network requests to a backend
 // that may not even be running. vi.mock replaces the whole '../api'
-// module with a fake version for this test file only — everywhere
-// RegisterPage imports `api`, it gets our fake instead.
+// module with a fake version for this test file only.
 vi.mock('../api', () => ({
   api: {
     registerPlayer: vi.fn(),
   },
 }));
 
+const registerPlayer = api.registerPlayer as ReturnType<typeof vi.fn>;
+
+function renderPage() {
+  return render(
+    <ChakraProvider theme={theme}>
+      <MemoryRouter>
+        <RegisterPage />
+      </MemoryRouter>
+    </ChakraProvider>,
+  );
+}
+
+// These tests walk through the form the way a player on a phone would:
+// one step at a time, pressing Next. (On a big screen all three steps are
+// visible at once, but the fields and validation are identical.)
+async function fillAccountStep(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(screen.getByLabelText(/full name/i), 'Alex Doe');
+  await user.type(screen.getByLabelText(/^email$/i), 'alex@example.com');
+  await user.type(screen.getByLabelText(/^password$/i), 'a-strong-password');
+  await user.click(screen.getByRole('button', { name: /next/i }));
+}
+
+async function fillAboutStep(
+  user: ReturnType<typeof userEvent.setup>,
+  dateOfBirth: string,
+) {
+  await user.type(screen.getByLabelText(/date of birth/i), dateOfBirth);
+  await user.type(screen.getByLabelText(/nationality/i), 'Finnish');
+  await user.click(screen.getByRole('button', { name: /next/i }));
+}
+
+async function fillFootballStep(
+  user: ReturnType<typeof userEvent.setup>,
+  { confirmAdult }: { confirmAdult: boolean },
+) {
+  await user.selectOptions(screen.getByLabelText(/main position/i), 'Striker');
+  await user.click(screen.getByLabelText('Right'));
+  await user.type(screen.getByLabelText(/current club/i), 'HJK');
+  await user.type(
+    screen.getByLabelText(/highlight video link/i),
+    'https://youtu.be/abc123',
+  );
+  if (confirmAdult) {
+    await user.click(screen.getByLabelText(/i confirm that i am/i));
+  }
+  await user.click(screen.getByRole('button', { name: /submit profile/i }));
+}
+
 describe('RegisterPage', () => {
-  it('submits the form with the values the player typed in', async () => {
-    // Arrange
+  beforeEach(() => {
+    // Start every test with a clean mock — otherwise calls from one test
+    // are still recorded in the next one.
+    registerPlayer.mockReset();
+  });
+
+  it('submits everything the player entered, across all three steps', async () => {
     const user = userEvent.setup();
-    (api.registerPlayer as ReturnType<typeof vi.fn>).mockResolvedValue({});
-    render(<RegisterPage />);
+    registerPlayer.mockResolvedValue({});
+    renderPage();
 
-    // Act: fill in the form the same way a real player would — by typing
-    // into the fields and clicking the button. Testing Library
-    // deliberately makes you interact through what's visible on screen
-    // (labels, buttons) rather than reaching into internal React state,
-    // so the test proves the actual user experience works. The password
-    // field is now required (min 8 characters) — the browser itself
-    // (jsdom, here) blocks submission of an invalid form, so the test has
-    // to fill it in just like a real player would.
-    await user.type(screen.getByLabelText(/full name/i), 'Alex Doe');
-    await user.type(screen.getByLabelText(/^email$/i), 'alex@example.com');
-    await user.type(screen.getByLabelText(/password/i), 'a-strong-password');
-    await user.type(screen.getByLabelText(/position/i), 'Striker');
-    await user.click(screen.getByRole('button', { name: /submit profile/i }));
+    await fillAccountStep(user);
+    await fillAboutStep(user, '1999-05-01');
+    await fillFootballStep(user, { confirmAdult: true });
 
-    // Assert: the form called the API with what was typed in.
-    expect(api.registerPlayer).toHaveBeenCalledWith(
-      expect.objectContaining({
-        fullName: 'Alex Doe',
-        email: 'alex@example.com',
-        password: 'a-strong-password',
-        position: 'Striker',
-      }),
-    );
-
-    // And the success message replaces the form.
+    expect(registerPlayer).toHaveBeenCalledWith({
+      fullName: 'Alex Doe',
+      email: 'alex@example.com',
+      password: 'a-strong-password',
+      dateOfBirth: '1999-05-01',
+      nationality: 'Finnish',
+      positions: ['Striker'],
+      preferredFoot: 'RIGHT',
+      currentClub: { name: 'HJK' },
+      videos: [{ url: 'https://youtu.be/abc123' }],
+      confirmAdult: true,
+    });
     expect(await screen.findByText(/pending review/i)).toBeInTheDocument();
   });
 
-  it('does not submit when the password is too short', async () => {
-    // This is the "unhappy path" for a form: the HTML5 minLength=8
-    // constraint should stop submission before our code ever calls the
-    // API. If someone later removes that validation by accident, this
-    // test catches it.
+  it('does not move past step 1 when the password is too short', async () => {
     const user = userEvent.setup();
-    render(<RegisterPage />);
+    renderPage();
 
     await user.type(screen.getByLabelText(/full name/i), 'Alex Doe');
     await user.type(screen.getByLabelText(/^email$/i), 'alex@example.com');
-    await user.type(screen.getByLabelText(/password/i), 'short');
-    await user.type(screen.getByLabelText(/position/i), 'Striker');
-    await user.click(screen.getByRole('button', { name: /submit profile/i }));
+    await user.type(screen.getByLabelText(/^password$/i), 'short');
+    await user.click(screen.getByRole('button', { name: /next/i }));
 
-    expect(api.registerPlayer).not.toHaveBeenCalled();
+    expect(await screen.findByText(/use at least 8 characters/i)).toBeInTheDocument();
+    expect(screen.getByText(/step 1 of 3/i)).toBeInTheDocument();
+    expect(registerPlayer).not.toHaveBeenCalled();
+  });
+
+  it('blocks anyone under 18', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    const year = new Date().getFullYear() - 16;
+    await fillAccountStep(user);
+    await user.type(screen.getByLabelText(/date of birth/i), `${year}-01-01`);
+    await user.type(screen.getByLabelText(/nationality/i), 'Finnish');
+    await user.click(screen.getByRole('button', { name: /next/i }));
+
+    expect(
+      await screen.findByText(/at least 18 years old to register/i),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/step 2 of 3/i)).toBeInTheDocument();
+    expect(registerPlayer).not.toHaveBeenCalled();
+  });
+
+  it('requires the "I am 18 or older" box to be ticked', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await fillAccountStep(user);
+    await fillAboutStep(user, '1999-05-01');
+    await fillFootballStep(user, { confirmAdult: false });
+
+    expect(
+      await screen.findByText(/please confirm that you are 18 or older/i),
+    ).toBeInTheDocument();
+    expect(registerPlayer).not.toHaveBeenCalled();
   });
 });

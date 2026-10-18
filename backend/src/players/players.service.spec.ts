@@ -1,5 +1,10 @@
 import { Test } from '@nestjs/testing';
-import { NotFoundException, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import { PlayersService } from './players.service';
@@ -47,6 +52,58 @@ describe('PlayersService', () => {
     service = moduleRef.get(PlayersService);
   });
 
+  describe('create', () => {
+    const validDto = {
+      fullName: 'Alex Doe',
+      email: 'alex@example.com',
+      password: 'a-strong-password',
+      dateOfBirth: '1999-05-01',
+      nationality: 'Finnish',
+      positions: ['Striker'],
+      preferredFoot: 'RIGHT' as const,
+      currentClub: { name: 'HJK' },
+      videos: [{ url: 'https://youtu.be/abc' }],
+      confirmAdult: true,
+    };
+
+    it('rejects a player who is under 18, before touching the database', async () => {
+      prisma.player.findUnique.mockResolvedValue(null);
+      const underage = new Date();
+      underage.setFullYear(underage.getFullYear() - 16);
+
+      await expect(
+        service.create({
+          ...validDto,
+          dateOfBirth: underage.toISOString().slice(0, 10),
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(prisma.player.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects an email that is already registered', async () => {
+      prisma.player.findUnique.mockResolvedValue({ id: '1' });
+
+      await expect(service.create(validDto)).rejects.toThrow(ConflictException);
+    });
+
+    it('saves an adult player, hashing the password and not storing confirmAdult', async () => {
+      prisma.player.findUnique.mockResolvedValue(null);
+      prisma.player.create.mockImplementation(async ({ data }) => ({
+        id: '1',
+        ...data,
+      }));
+
+      const result = await service.create(validDto);
+
+      const saved = prisma.player.create.mock.calls[0][0].data;
+      expect(saved.passwordHash).not.toBe('a-strong-password');
+      expect(saved).not.toHaveProperty('password');
+      expect(saved).not.toHaveProperty('confirmAdult');
+      expect(saved.confirmedAdultAt).toBeInstanceOf(Date);
+      expect(result).not.toHaveProperty('passwordHash');
+    });
+  });
+
   describe('findAll', () => {
     it('passes the status filter through to Prisma when given one', async () => {
       prisma.player.findMany.mockResolvedValue([]);
@@ -78,6 +135,59 @@ describe('PlayersService', () => {
       const result = await service.findAll();
 
       expect(result).toEqual([{ id: '1', fullName: 'Alex', status: 'APPROVED' }]);
+    });
+  });
+
+  describe('updateOwnProfile', () => {
+    it('changes only the fields that were sent', async () => {
+      prisma.player.findUnique.mockResolvedValue({ id: '1' });
+      prisma.player.update.mockImplementation(async ({ data }) => ({ id: '1', ...data }));
+
+      await service.updateOwnProfile('1', { height: 182, bio: 'Quick winger' });
+
+      const { where, data } = prisma.player.update.mock.calls[0][0];
+      expect(where).toEqual({ id: '1' });
+      expect(data.height).toBe(182);
+      expect(data.bio).toBe('Quick winger');
+      // Fields that were not sent are undefined, which Prisma ignores.
+      expect(data.phone).toBeUndefined();
+      expect(data.videos).toBeUndefined();
+    });
+
+    it('can clear an optional field with null', async () => {
+      prisma.player.findUnique.mockResolvedValue({ id: '1' });
+      prisma.player.update.mockImplementation(async ({ data }) => ({ id: '1', ...data }));
+
+      await service.updateOwnProfile('1', { phone: null });
+
+      expect(prisma.player.update.mock.calls[0][0].data.phone).toBeNull();
+    });
+
+    it('never touches status, email or dateOfBirth', async () => {
+      prisma.player.findUnique.mockResolvedValue({ id: '1' });
+      prisma.player.update.mockImplementation(async ({ data }) => ({ id: '1', ...data }));
+
+      // Even if a client sneaks these in (the validation pipe strips them
+      // before they get here), the service itself never copies them.
+      await service.updateOwnProfile('1', {
+        bio: 'x',
+        status: 'APPROVED',
+        email: 'evil@example.com',
+        dateOfBirth: '2010-01-01',
+      } as any);
+
+      const data = prisma.player.update.mock.calls[0][0].data;
+      expect(data).not.toHaveProperty('status');
+      expect(data).not.toHaveProperty('email');
+      expect(data).not.toHaveProperty('dateOfBirth');
+    });
+
+    it('throws NotFoundException when the player does not exist', async () => {
+      prisma.player.findUnique.mockResolvedValue(null);
+
+      await expect(service.updateOwnProfile('nope', { bio: 'x' })).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 

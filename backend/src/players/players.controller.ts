@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiCreatedResponse,
@@ -7,6 +7,7 @@ import {
 } from '@nestjs/swagger';
 import { PlayersService } from './players.service';
 import { CreatePlayerDto } from './dto/create-player.dto';
+import { UpdatePlayerDto } from './dto/update-player.dto';
 import { PlayerLoginDto } from './dto/player-login.dto';
 import { PlayerResponseDto } from './dto/player-response.dto';
 import { AccessTokenResponseDto } from '../common/dto/access-token-response.dto';
@@ -44,5 +45,15 @@ export class PlayersController {
     // id in the URL is never trusted for "get my profile" routes, only
     // the id baked into the token the player logged in with.
     return this.playersService.findOwnProfile(req.player.sub);
+  }
+
+  // Players edit their own profile only: the id comes from the token, and
+  // UpdatePlayerDto has no status/email/password/dateOfBirth fields.
+  @UseGuards(PlayerAuthGuard)
+  @ApiBearerAuth()
+  @Patch('me')
+  @ApiOkResponse({ type: PlayerResponseDto })
+  updateMe(@Req() req: any, @Body() dto: UpdatePlayerDto): Promise<PlayerResponseDto> {
+    return this.playersService.updateOwnProfile(req.player.sub, dto);
   }
 }

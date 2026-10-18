@@ -1,14 +1,24 @@
+import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  Equals,
+  IsArray,
+  IsDateString,
   IsEmail,
-  IsInt,
-  IsOptional,
+  IsIn,
   IsString,
   MaxLength,
   MinLength,
-  Min,
+  ValidateNested,
 } from 'class-validator';
+import { ClubDto, PREFERRED_FEET, PreferredFoot, VideoDto } from './player-parts.dto';
 
+// Everything an admin needs to judge a player is required here, so no
+// profile reaches review half-empty. Anything else (height, weight, stats,
+// bio, ...) is added later from the player's own profile.
 export class CreatePlayerDto {
+  // Account
   @IsString()
   @MaxLength(100)
   fullName: string;
@@ -20,26 +30,38 @@ export class CreatePlayerDto {
   @MinLength(8)
   password: string;
 
-  @IsString()
-  @MaxLength(50)
-  position: string;
+  // About you. The 18+ rule itself is enforced in PlayersService (it needs
+  // today's date); the checkbox below is the player's declaration.
+  @IsDateString()
+  dateOfBirth: string; // ISO date, e.g. "2001-04-23"
 
-  @IsOptional()
-  @IsInt()
-  @Min(14)
-  age?: number;
-
-  @IsOptional()
   @IsString()
-  @MaxLength(100)
-  club?: string;
+  @MaxLength(60)
+  nationality: string;
 
-  @IsOptional()
-  @IsString()
-  @MaxLength(1000)
-  bio?: string;
+  // Football
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(5)
+  @IsString({ each: true })
+  @MaxLength(50, { each: true })
+  positions: string[]; // first one = main position
 
-  @IsOptional()
-  @IsString()
-  videoUrl?: string;
+  @IsIn(PREFERRED_FEET)
+  preferredFoot: PreferredFoot;
+
+  @ValidateNested()
+  @Type(() => ClubDto)
+  currentClub: ClubDto; // name "Without a club" if none
+
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(5)
+  @ValidateNested({ each: true })
+  @Type(() => VideoDto)
+  videos: VideoDto[];
+
+  // "I confirm I am 18 or older" — must be literally true.
+  @Equals(true, { message: 'You must confirm that you are 18 or older' })
+  confirmAdult: boolean;
 }

@@ -67,7 +67,7 @@ export default function AdminDashboardPage() {
             {players.map((p) => (
               <tr key={p.id}>
                 <td>{p.fullName}</td>
-                <td>{p.position}</td>
+                <td>{p.positions[0]}</td>
                 <td>{p.email}</td>
                 <td>{p.status}</td>
                 <td>

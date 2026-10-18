@@ -1,11 +1,25 @@
 import { useQuery } from '@tanstack/react-query';
+import {
+  Accordion,
+  AccordionButton,
+  AccordionIcon,
+  AccordionItem,
+  AccordionPanel,
+  Badge,
+  Box,
+  Heading,
+  Text,
+} from '@chakra-ui/react';
 import { api } from '../api';
+import { ageFrom } from '../lib/player';
+import PlayerProfileView from '../components/PlayerProfileView';
 
 // Admin-only page: this calls the admin-authenticated endpoint and shows
 // every player regardless of status, not just approved ones. The route
 // this is mounted on is wrapped in <ProtectedRoute allowedRole="admin">
 // in App.tsx, and the backend's AdminAuthGuard enforces it independently
-// of whatever the frontend does.
+// of whatever the frontend does. Read-only: admins review players here,
+// players edit their own profile.
 export default function DirectoryPage() {
   const { data: players, isLoading } = useQuery({
     queryKey: ['admin-players', 'all'],
@@ -16,29 +30,31 @@ export default function DirectoryPage() {
   if (!players?.length) return <p>No player profiles yet.</p>;
 
   return (
-    <div>
-      <h1>Player Directory</h1>
-      <div className="grid">
+    <Box>
+      <Heading as="h1" size="lg" mb={5}>
+        Player Directory
+      </Heading>
+      {/* Each row is a one-line summary; click it to open the full CV. */}
+      <Accordion allowMultiple>
         {players.map((p) => (
-          <div className="card" key={p.id}>
-            <h3>{p.fullName}</h3>
-            <p>
-              {p.position}
-              {p.age ? `, ${p.age} yrs` : ''}
-            </p>
-            <p>
-              <em>{p.status}</em>
-            </p>
-            {p.club && <p>{p.club}</p>}
-            {p.bio && <p>{p.bio}</p>}
-            {p.videoUrl && (
-              <a href={p.videoUrl} target="_blank" rel="noreferrer">
-                Watch highlights
-              </a>
-            )}
-          </div>
+          <AccordionItem key={p.id} bg="white" borderRadius="md" mb={3} border="1px solid" borderColor="gray.200">
+            <AccordionButton py={4}>
+              <Box flex={1} textAlign="left">
+                <Text fontWeight="bold">{p.fullName}</Text>
+                <Text fontSize="sm" color="gray.600">
+                  {p.positions[0]} · {ageFrom(p.dateOfBirth)} yrs · {p.nationality} ·{' '}
+                  {p.currentClub.name}
+                </Text>
+              </Box>
+              <Badge mr={3}>{p.status}</Badge>
+              <AccordionIcon />
+            </AccordionButton>
+            <AccordionPanel pb={5}>
+              <PlayerProfileView player={p} />
+            </AccordionPanel>
+          </AccordionItem>
         ))}
-      </div>
-    </div>
+      </Accordion>
+    </Box>
   );
 }

@@ -1,0 +1,210 @@
+import type { ReactNode } from 'react';
+import {
+  Badge,
+  Box,
+  Heading,
+  Link,
+  SimpleGrid,
+  Text,
+  VStack,
+} from '@chakra-ui/react';
+import type { Player } from '../types';
+import { ageFrom } from '../lib/player';
+
+// Every key the view below knows how to lay out. Anything ELSE that shows up
+// on a player object (a field the backend adds later) is not lost: it's
+// listed generically under "Other information" at the bottom, so new data
+// is visible to admins immediately, before anyone designs a proper spot
+// for it.
+const KNOWN_KEYS = new Set([
+  'id',
+  'email',
+  'fullName',
+  'status',
+  'avatarUrl',
+  'phone',
+  'nationality',
+  'dateOfBirth',
+  'height',
+  'weight',
+  'positions',
+  'preferredFoot',
+  'currentClub',
+  'previousClubs',
+  'careerStats',
+  'bio',
+  'videos',
+  'socialLinks',
+  'isAvailableForTransfer',
+  'createdAt',
+  'updatedAt',
+]);
+
+const STATUS_COLOR: Record<string, string> = {
+  PENDING: 'yellow',
+  APPROVED: 'green',
+  REJECTED: 'red',
+};
+
+// "someFieldName" -> "Some field name"
+function humanize(key: string) {
+  const spaced = key.replace(/([A-Z])/g, ' $1').toLowerCase();
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+}
+
+function formatValue(value: unknown): string {
+  if (value === null || value === undefined || value === '') return '—';
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  if (typeof value === 'object') return JSON.stringify(value);
+  return String(value);
+}
+
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleDateString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Box>
+      <Heading as="h4" size="xs" textTransform="uppercase" color="gray.500" mb={2}>
+        {title}
+      </Heading>
+      {children}
+    </Box>
+  );
+}
+
+function Field({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <Box>
+      <Text fontSize="xs" color="gray.500">
+        {label}
+      </Text>
+      <Text fontWeight="medium">{value}</Text>
+    </Box>
+  );
+}
+
+// Read-only full CV of a player. Used by the admin Directory (every
+// player) and by a player's own My Profile page. Optional fields only
+// render when the player has filled them in.
+export default function PlayerProfileView({ player }: { player: Player }) {
+  const extras = Object.entries(player).filter(([key]) => !KNOWN_KEYS.has(key));
+  const links = Object.entries(player.socialLinks ?? {}).filter(([, url]) => !!url);
+  const stats = player.careerStats;
+
+  return (
+    <VStack align="stretch" spacing={5}>
+      <Box>
+        <Heading as="h3" size="md">
+          {player.fullName}{' '}
+          <Badge colorScheme={STATUS_COLOR[player.status] ?? 'gray'} verticalAlign="middle">
+            {player.status}
+          </Badge>
+          {player.isAvailableForTransfer && (
+            <Badge colorScheme="blue" ml={2} verticalAlign="middle">
+              Available for transfer
+            </Badge>
+          )}
+        </Heading>
+        <Text color="gray.600">
+          {player.positions.join(', ')} · {ageFrom(player.dateOfBirth)} yrs ·{' '}
+          {player.nationality}
+        </Text>
+      </Box>
+
+      <Section title="Player details">
+        <SimpleGrid columns={{ base: 2, md: 4 }} spacing={3}>
+          <Field label="Date of birth" value={formatDate(player.dateOfBirth)} />
+          <Field label="Preferred foot" value={player.preferredFoot.toLowerCase()} />
+          <Field label="Height" value={player.height ? `${player.height} cm` : '—'} />
+          <Field label="Weight" value={player.weight ? `${player.weight} kg` : '—'} />
+        </SimpleGrid>
+      </Section>
+
+      <Section title="Club">
+        <Text>
+          <strong>{player.currentClub.name}</strong>
+          {[player.currentClub.league, player.currentClub.country]
+            .filter(Boolean)
+            .join(', ') && (
+            <> — {[player.currentClub.league, player.currentClub.country].filter(Boolean).join(', ')}</>
+          )}
+          {player.currentClub.since && <> (since {player.currentClub.since})</>}
+        </Text>
+        {player.previousClubs && player.previousClubs.length > 0 && (
+          <VStack align="stretch" spacing={0} mt={2}>
+            {player.previousClubs.map((c, i) => (
+              <Text key={i} fontSize="sm" color="gray.600">
+                {c.name} ({c.from} – {c.to})
+              </Text>
+            ))}
+          </VStack>
+        )}
+      </Section>
+
+      {stats && (
+        <Section title="Career stats">
+          <SimpleGrid columns={3} spacing={3}>
+            <Field label="Appearances" value={stats.appearances} />
+            <Field label="Goals" value={stats.goals} />
+            <Field label="Assists" value={stats.assists} />
+          </SimpleGrid>
+        </Section>
+      )}
+
+      {player.bio && (
+        <Section title="About">
+          <Text>{player.bio}</Text>
+        </Section>
+      )}
+
+      <Section title="Videos">
+        <VStack align="stretch" spacing={1}>
+          {player.videos.map((v, i) => (
+            <Link key={v.url} href={v.url} isExternal color="brand.600">
+              {v.title || `Highlight video ${i + 1}`}
+            </Link>
+          ))}
+        </VStack>
+      </Section>
+
+      {links.length > 0 && (
+        <Section title="Links">
+          <VStack align="stretch" spacing={1}>
+            {links.map(([name, url]) => (
+              <Link key={name} href={url} isExternal color="brand.600">
+                {humanize(name)}
+              </Link>
+            ))}
+          </VStack>
+        </Section>
+      )}
+
+      <Section title="Contact">
+        <SimpleGrid columns={{ base: 1, md: 2 }} spacing={3}>
+          <Field label="Email" value={player.email} />
+          <Field label="Phone" value={player.phone || '—'} />
+        </SimpleGrid>
+      </Section>
+
+      {extras.length > 0 && (
+        <Section title="Other information">
+          <SimpleGrid columns={{ base: 1, md: 2 }} spacing={3}>
+            {extras.map(([key, value]) => (
+              <Field key={key} label={humanize(key)} value={formatValue(value)} />
+            ))}
+          </SimpleGrid>
+        </Section>
+      )}
+
+      <Text fontSize="xs" color="gray.400">
+        Registered {formatDate(player.createdAt)}
+      </Text>
+    </VStack>
+  );
+}

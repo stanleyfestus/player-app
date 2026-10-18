@@ -7,17 +7,39 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum PreferredFoot {
+  LEFT
+  RIGHT
+  BOTH
+}
+
 model Player {
-  id           String   @id @default(uuid())
-  fullName     String
-  email        String   @unique
+  id           String @id @default(uuid())
+  email        String @unique
   passwordHash String
-  position     String
-  age          Int?
-  club         String?
-  bio          String?
-  videoUrl     String?
-  status       String   @default("PENDING") // PENDING | APPROVED | REJECTED
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  fullName     String
+  status       String @default("PENDING") // PENDING | APPROVED | REJECTED
+
+  // Required at registration: what an admin needs to judge the player.
+  dateOfBirth      DateTime
+  nationality      String
+  positions        String[] // first one = main position
+  preferredFoot    PreferredFoot
+  currentClub      Json // { name, league?, country?, since? }
+  videos           Json // [{ title?, url }] — at least one at registration
+  confirmedAdultAt DateTime // when they ticked "I am 18 or older"
+
+  // Optional: added later from the player's own profile (Edit button).
+  avatarUrl              String?
+  phone                  String?
+  height                 Int? // cm
+  weight                 Int? // kg
+  previousClubs          Json? // [{ name, from, to }]
+  careerStats            Json? // { appearances, goals, assists }
+  bio                    String?
+  socialLinks            Json? // { instagram?, transfermarkt?, website? }
+  isAvailableForTransfer Boolean?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
