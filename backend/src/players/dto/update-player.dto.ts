@@ -9,6 +9,7 @@ import {
   IsOptional,
   IsString,
   IsUrl,
+  Matches,
   Max,
   MaxLength,
   Min,
@@ -128,8 +129,14 @@ export class UpdatePlayerDto {
   @Type(() => VideoDto)
   videos?: VideoDto[];
 
+  // Either a normal https link, or a small image uploaded from the player's
+  // device (the browser shrinks it to ~256px and sends it as a data URL).
+  // The length cap keeps it under Express's default 100 kB body limit.
   @IsOptional()
-  @IsUrl({ require_protocol: true })
+  @Matches(/^(https?:\/\/\S+|data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+)$/, {
+    message: 'avatarUrl must be an https link or a small png/jpeg/webp image',
+  })
+  @MaxLength(90000)
   avatarUrl?: string | null;
 
   @IsOptional()

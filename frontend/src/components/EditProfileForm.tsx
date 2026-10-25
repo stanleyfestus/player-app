@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Alert,
   AlertIcon,
+  Avatar,
   Box,
   Button,
   Checkbox,
@@ -21,6 +22,7 @@ import {
 } from '@chakra-ui/react';
 import { api } from '../api';
 import { POSITIONS } from '../lib/player';
+import { resizeImageToDataUrl } from '../lib/avatar';
 import type { Player, PreferredFoot, UpdatePlayerInput } from '../types';
 
 type PrevClub = { name: string; from: string; to: string };
@@ -74,9 +76,9 @@ function fromPlayer(p: Player): FormState {
     weight: p.weight?.toString() ?? '',
     bio: p.bio ?? '',
     previousClubs: p.previousClubs ?? [],
-    appearances: p.careerStats?.appearances.toString() ?? '',
-    goals: p.careerStats?.goals.toString() ?? '',
-    assists: p.careerStats?.assists.toString() ?? '',
+    appearances: p.careerStats?.appearances.toString() ?? '0',
+    goals: p.careerStats?.goals.toString() ?? '0',
+    assists: p.careerStats?.assists.toString() ?? '0',
     instagram: p.socialLinks?.instagram ?? '',
     transfermarkt: p.socialLinks?.transfermarkt ?? '',
     website: p.socialLinks?.website ?? '',
@@ -110,8 +112,6 @@ function validate(f: FormState): Errors {
   else if (filledVideos.some((v) => !isHttpUrl(v.url.trim())))
     e.videos = 'Video links must start with https://';
 
-  if (f.avatarUrl.trim() && !isHttpUrl(f.avatarUrl.trim()))
-    e.avatarUrl = 'Enter a link starting with https://';
   if (f.height.trim() && !inRange(f.height, 100, 250)) e.height = 'Between 100 and 250 cm';
   if (f.weight.trim() && !inRange(f.weight, 30, 200)) e.weight = 'Between 30 and 200 kg';
 
@@ -131,7 +131,6 @@ const orNull = (s: string) => (s.trim() ? s.trim() : null);
 const numOrNull = (s: string) => (s.trim() ? Number(s) : null);
 
 function buildPayload(f: FormState): UpdatePlayerInput {
-  const hasStats = f.appearances.trim() || f.goals.trim() || f.assists.trim();
   const links = {
     ...(f.instagram.trim() && { instagram: f.instagram.trim() }),
     ...(f.transfermarkt.trim() && { transfermarkt: f.transfermarkt.trim() }),
@@ -161,13 +160,12 @@ function buildPayload(f: FormState): UpdatePlayerInput {
       from: c.from.trim(),
       to: c.to.trim(),
     })),
-    careerStats: hasStats
-      ? {
-          appearances: Number(f.appearances || 0),
-          goals: Number(f.goals || 0),
-          assists: Number(f.assists || 0),
-        }
-      : null,
+    // Stats always exist; an empty box simply counts as 0.
+    careerStats: {
+      appearances: Number(f.appearances || 0),
+      goals: Number(f.goals || 0),
+      assists: Number(f.assists || 0),
+    },
     socialLinks: Object.keys(links).length ? links : null,
     isAvailableForTransfer: f.isAvailableForTransfer,
   };
@@ -208,6 +206,20 @@ export default function EditProfileForm({
     (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
       set(key, e.target.value as never);
 
+  const onPickPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // lets the same file be picked again later
+    if (!file) return;
+    try {
+      set('avatarUrl', await resizeImageToDataUrl(file));
+    } catch (err) {
+      setErrors((prev) => ({
+        ...prev,
+        avatarUrl: err instanceof Error ? err.message : 'Could not use that image',
+      }));
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const found = validate(form);
@@ -232,7 +244,31 @@ export default function EditProfileForm({
           </Heading>
           {input('Full name', 'fullName')}
           {input('Nationality', 'nationality')}
-          {input('Profile photo link (optional)', 'avatarUrl', { placeholder: 'https://' })}
+          <FormControl isInvalid={!!errors.avatarUrl}>
+            <FormLabel>Profile photo (optional)</FormLabel>
+            <HStack spacing={4}>
+              <Avatar size="xl" name={form.fullName} src={form.avatarUrl || undefined} />
+              <VStack align="flex-start" spacing={2}>
+                <Button as="label" htmlFor="avatar-upload" variant="outline" cursor="pointer">
+                  {form.avatarUrl ? 'Change photo' : 'Choose photo'}
+                </Button>
+                <Input
+                  id="avatar-upload"
+                  type="file"
+                  accept="image/*"
+                  display="none"
+                  aria-label="Upload photo"
+                  onChange={onPickPhoto}
+                />
+                {form.avatarUrl && (
+                  <Button size="sm" variant="ghost" onClick={() => set('avatarUrl', '')}>
+                    Remove photo
+                  </Button>
+                )}
+              </VStack>
+            </HStack>
+            <FormErrorMessage>{errors.avatarUrl}</FormErrorMessage>
+          </FormControl>
           {input('Phone (optional)', 'phone', { type: 'tel' })}
         </VStack>
 
@@ -346,7 +382,7 @@ export default function EditProfileForm({
 
         <FormControl isInvalid={!!errors.stats}>
           <Heading as="h3" size="sm" mb={3}>
-            Career stats (optional)
+            Career stats
           </Heading>
           <SimpleGrid columns={3} spacing={4}>
             {input('Appearances', 'appearances', { type: 'number', inputMode: 'numeric' })}

@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
 import {
+  Avatar,
   Badge,
   Box,
+  Flex,
   Heading,
   Link,
   SimpleGrid,
@@ -95,11 +97,14 @@ function Field({ label, value }: { label: string; value: ReactNode }) {
 export default function PlayerProfileView({ player }: { player: Player }) {
   const extras = Object.entries(player).filter(([key]) => !KNOWN_KEYS.has(key));
   const links = Object.entries(player.socialLinks ?? {}).filter(([, url]) => !!url);
-  const stats = player.careerStats;
+  // Every player has stats; players who haven't entered any show zeros.
+  const stats = player.careerStats ?? { appearances: 0, goals: 0, assists: 0 };
 
   return (
     <VStack align="stretch" spacing={5}>
-      <Box>
+      <Flex gap={4} align="center">
+        <Avatar size="xl" name={player.fullName} src={player.avatarUrl} />
+        <Box>
         <Heading as="h3" size="md">
           {player.fullName}{' '}
           <Badge colorScheme={STATUS_COLOR[player.status] ?? 'gray'} verticalAlign="middle">
@@ -115,7 +120,8 @@ export default function PlayerProfileView({ player }: { player: Player }) {
           {player.positions.join(', ')} · {ageFrom(player.dateOfBirth)} yrs ·{' '}
           {player.nationality}
         </Text>
-      </Box>
+        </Box>
+      </Flex>
 
       <Section title="Player details">
         <SimpleGrid columns={{ base: 2, md: 4 }} spacing={3}>
@@ -147,15 +153,13 @@ export default function PlayerProfileView({ player }: { player: Player }) {
         )}
       </Section>
 
-      {stats && (
-        <Section title="Career stats">
-          <SimpleGrid columns={3} spacing={3}>
-            <Field label="Appearances" value={stats.appearances} />
-            <Field label="Goals" value={stats.goals} />
-            <Field label="Assists" value={stats.assists} />
-          </SimpleGrid>
-        </Section>
-      )}
+      <Section title="Career stats">
+        <SimpleGrid columns={3} spacing={3}>
+          <Field label="Appearances" value={stats.appearances} />
+          <Field label="Goals" value={stats.goals} />
+          <Field label="Assists" value={stats.assists} />
+        </SimpleGrid>
+      </Section>
 
       {player.bio && (
         <Section title="About">

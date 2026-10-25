@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import {
   Accordion,
+  Avatar,
   AccordionButton,
   AccordionIcon,
   AccordionItem,
@@ -39,6 +40,7 @@ export default function DirectoryPage() {
         {players.map((p) => (
           <AccordionItem key={p.id} bg="white" borderRadius="md" mb={3} border="1px solid" borderColor="gray.200">
             <AccordionButton py={4}>
+              <Avatar size="md" name={p.fullName} src={p.avatarUrl} mr={3} />
               <Box flex={1} textAlign="left">
                 <Text fontWeight="bold">{p.fullName}</Text>
                 <Text fontSize="sm" color="gray.600">

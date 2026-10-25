@@ -57,6 +57,7 @@ describe('EditProfileForm', () => {
     const onSaved = renderForm();
 
     await user.type(screen.getByLabelText(/height/i), '182');
+    await user.clear(screen.getByLabelText(/goals/i));
     await user.type(screen.getByLabelText(/goals/i), '12');
     await user.click(screen.getByRole('button', { name: /save changes/i }));
 

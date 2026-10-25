@@ -35,7 +35,9 @@ describe('PlayerProfileView', () => {
     expect(screen.getByText('Alex Doe')).toBeInTheDocument();
     expect(screen.getByText('alex@example.com')).toBeInTheDocument();
     expect(screen.getByText('HJK')).toBeInTheDocument();
-    expect(screen.queryByText(/career stats/i)).not.toBeInTheDocument();
+    // Stats are always shown, as zeros until the player fills them in.
+    expect(screen.getByText(/career stats/i)).toBeInTheDocument();
+    expect(screen.getAllByText('0')).toHaveLength(3);
     expect(screen.queryByText(/other information/i)).not.toBeInTheDocument();
   });
 
@@ -48,7 +50,7 @@ describe('PlayerProfileView', () => {
     });
 
     expect(screen.getByText('182 cm')).toBeInTheDocument();
-    expect(screen.getByText(/career stats/i)).toBeInTheDocument();
+    expect(screen.getByText('12')).toBeInTheDocument();
     expect(screen.getByText('+358 40 123 4567')).toBeInTheDocument();
   });
 
