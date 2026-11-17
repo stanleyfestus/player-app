@@ -9,6 +9,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { AdminService } from './admin.service';
 import { LoginDto } from './dto/login.dto';
 import { AdminAuthGuard } from './auth.guard';
@@ -25,6 +26,8 @@ export class AdminController {
     private playersService: PlayersService,
   ) {}
 
+  // Brute-force protection: at most 5 login attempts per minute per IP.
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('login')
   @ApiOkResponse({ type: AccessTokenResponseDto })
   login(@Body() dto: LoginDto): Promise<AccessTokenResponseDto> {

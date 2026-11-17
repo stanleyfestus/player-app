@@ -5,6 +5,7 @@ import {
   ApiOkResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { PlayersService } from './players.service';
 import { CreatePlayerDto } from './dto/create-player.dto';
 import { UpdatePlayerDto } from './dto/update-player.dto';
@@ -24,12 +25,17 @@ import { PlayerAuthGuard } from './player-auth.guard';
 export class PlayersController {
   constructor(private playersService: PlayersService) {}
 
+  // Registration is limited too (10 per hour per IP) so nobody can flood
+  // the database with fake players.
+  @Throttle({ default: { limit: 10, ttl: 3_600_000 } })
   @Post()
   @ApiCreatedResponse({ type: PlayerResponseDto })
   register(@Body() dto: CreatePlayerDto): Promise<PlayerResponseDto> {
     return this.playersService.create(dto);
   }
 
+  // Brute-force protection: at most 5 login attempts per minute per IP.
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('login')
   @ApiOkResponse({ type: AccessTokenResponseDto })
   login(@Body() dto: PlayerLoginDto): Promise<AccessTokenResponseDto> {

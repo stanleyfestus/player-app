@@ -1,10 +1,19 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe, BadRequestException, Logger } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+
+  // On Railway, requests reach the app through Railway's proxy, so the
+  // "client IP" Express sees is the proxy's, the same for every visitor.
+  // Rate limiting works per IP, so without this line one person hammering
+  // the login would lock out everybody (or the limit would never trigger
+  // per person). 1 = trust exactly one proxy hop (Railway's), which makes
+  // Express read the real visitor IP from X-Forwarded-For.
+  app.set('trust proxy', 1);
   app.enableCors({ origin: process.env.FRONTEND_URL || '*' });
   app.useGlobalPipes(new ValidationPipe({ 
     whitelist: true, 
