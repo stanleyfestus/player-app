@@ -3,6 +3,7 @@ import {
   Box,
   Flex,
   Link as ChakraLink,
+  Image, 
   Button,
   IconButton,
   useDisclosure,
@@ -55,7 +56,13 @@ export default function Nav() {
             fontWeight="bold"
             fontSize="0.8rem"
           >
-            PA
+             <Image
+    src="/favicon.png"
+    alt="Your Football Agency logo"
+    boxSize="2.6rem"
+    objectFit="contain"
+    borderRadius="full"
+  />
           </Flex>
         </ChakraLink>
 

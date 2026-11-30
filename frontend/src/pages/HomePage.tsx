@@ -130,6 +130,11 @@ export default function HomePage() {
         color="white"
         overflow="hidden"
         position="relative"
+         style={{
+    backgroundImage: `url('/images/services/stadium.jpg')`,
+    backgroundSize: 'cover',
+    backgroundPosition: 'center',
+  }}
       >
         <Container maxW="1000px" py={{ base: 14, md: 24 }}>
           <Flex
@@ -256,7 +261,9 @@ export default function HomePage() {
       </Box>
 
       {/* What we do — photo cards, one accent color per card. */}
-      <Box bg="gold.50" py={{ base: 12, md: 16 }}>
+      <Box 
+        bg="gold.50" py={{ base: 12, md: 16 }} 
+        display={{ base: 'none', md: 'block' }}>
         <Container maxW="1000px">
           <Heading as="h2" size="lg" textAlign="center" mb={10}>
             What we do
@@ -292,7 +299,14 @@ export default function HomePage() {
               title="Career advice"
               body="Know your goal and the steps it takes to get there."
             />
+             <ServiceCard
+              image="/images/services/pitch-texture.svg"
+              accent="gold.500"
+              title="Enjoy the game"
+              body="Enjoy the game and have fun on the pitch."
+            />
           </SimpleGrid>
+          
         </Container>
       </Box>
 
