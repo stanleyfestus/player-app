@@ -12,10 +12,10 @@ export class AdminAuthGuard implements CanActivate {
 
   canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest();
-    const authHeader = request.headers['authorization'];
-    if (!authHeader) throw new UnauthorizedException('Missing token');
-
-    const token = authHeader.replace('Bearer ', '');
+    const [scheme, token] = (request.headers['authorization'] ?? '').split(' ');
+    if (scheme !== 'Bearer' || !token) {
+    throw new UnauthorizedException('Missing token');
+    }
     try {
       const payload = this.jwtService.verify(token);
       // Checking the role here, not just that the signature is valid, is

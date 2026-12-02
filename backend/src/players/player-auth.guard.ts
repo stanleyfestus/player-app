@@ -5,30 +5,39 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { PrismaService } from '../prisma/prisma.service';
 
-// Same shape as the admin guard, but it insists the token's role is
-// 'player'. This is what stops an admin token (or a forged/expired one)
-// from being used to read someone's "my profile" route, and — just as
-// importantly — stops a *player's* token from ever being accepted on an
-// admin-only route, since that guard checks the opposite role.
 @Injectable()
 export class PlayerAuthGuard implements CanActivate {
-  constructor(private jwtService: JwtService) {}
+  constructor(
+    private jwtService: JwtService,
+    private prisma: PrismaService,
+  ) {}
 
-  canActivate(context: ExecutionContext): boolean {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest();
-    const authHeader = request.headers['authorization'];
-    if (!authHeader) throw new UnauthorizedException('Missing token');
 
-    const token = authHeader.replace('Bearer ', '');
+    // Accept only "Authorization: Bearer <token>".
+    const [scheme, token] = (request.headers['authorization'] ?? '').split(' ');
+    if (scheme !== 'Bearer' || !token) {
+      throw new UnauthorizedException('Missing token');
+    }
+
     try {
       const payload = this.jwtService.verify(token);
       if (payload.role !== 'player') {
         throw new UnauthorizedException('Not a player token');
       }
-      // Downstream handlers read request.player.sub to know WHICH player
-      // is making the request — this is how "give me only my own profile"
-      // is enforced, instead of trusting an id the client could send.
+
+      // A valid signature isn't enough: the player must still exist.
+      const player = await this.prisma.player.findUnique({
+        where: { id: payload.sub },
+        select: { id: true },
+      });
+      if (!player) {
+        throw new UnauthorizedException('Account no longer exists');
+      }
+
       request.player = payload;
       return true;
     } catch {

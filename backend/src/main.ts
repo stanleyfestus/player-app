@@ -3,8 +3,11 @@ import { ValidationPipe, BadRequestException, Logger } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
+import { validateEnv } from './config/env';
+import helmet from 'helmet';
 
 async function bootstrap() {
+  validateEnv();
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
   // On Railway, requests reach the app through Railway's proxy, so the
@@ -14,14 +17,15 @@ async function bootstrap() {
   // per person). 1 = trust exactly one proxy hop (Railway's), which makes
   // Express read the real visitor IP from X-Forwarded-For.
   app.set('trust proxy', 1);
-  app.enableCors({ origin: process.env.FRONTEND_URL || '*' });
+  app.use(helmet());
+  app.enableCors({ origin: process.env.FRONTEND_URL});
   app.useGlobalPipes(new ValidationPipe({ 
     whitelist: true, 
     transform: true,
     exceptionFactory: (errors) => {
       const messages = errors.flatMap(err => Object.values(err.constraints ?? {}))
       new Logger('ValidationPipe').warn(`Validation failed: ${messages.join(', ')}`);
-      return new BadRequestException(errors);
+      return new BadRequestException(messages);
 
     },
   }));
@@ -30,7 +34,8 @@ async function bootstrap() {
   // reads every DTO and every @Api... decorator below and builds a full
   // OpenAPI spec from them. /docs is the human-readable page; /docs-json
   // is the raw spec the frontend's type generator reads from.
-  const config = new DocumentBuilder()
+  if(process.env.NODE_ENV !== 'production') {
+    const config = new DocumentBuilder()
     .setTitle('Football Agency API')
     .setDescription('Player registration, admin approval, and auth')
     .setVersion('1.0')
@@ -38,6 +43,7 @@ async function bootstrap() {
     .build();
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('docs', app, document);
+  }
 
   const port = process.env.PORT || 3000;
   await app.listen(port);

@@ -9,7 +9,7 @@ import { PlayersModule } from '../players/players.module';
   imports: [
     PlayersModule,
     JwtModule.register({
-      secret: process.env.JWT_SECRET || 'dev-secret-change-me',
+     secret: process.env.JWT_SECRET,
       signOptions: { expiresIn: '12h' },
     }),
   ],

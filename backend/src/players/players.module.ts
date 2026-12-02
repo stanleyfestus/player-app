@@ -7,8 +7,8 @@ import { PlayerAuthGuard } from './player-auth.guard';
 @Module({
   imports: [
     JwtModule.register({
-      secret: process.env.JWT_SECRET || 'dev-secret-change-me',
-      signOptions: { expiresIn: '30d' },
+      secret: process.env.JWT_SECRET,
+      signOptions: { expiresIn: '12h' },
     }),
   ],
   controllers: [PlayersController],

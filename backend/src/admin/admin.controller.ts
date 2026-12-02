@@ -17,6 +17,7 @@ import { PlayersService } from '../players/players.service';
 import { UpdatePlayerStatusDto } from '../players/dto/update-player-status.dto';
 import { PlayerResponseDto } from '../players/dto/player-response.dto';
 import { AccessTokenResponseDto } from '../common/dto/access-token-response.dto';
+import { ListPlayersQueryDto } from '../players/dto/list-players-query.dto';
 
 @ApiTags('admin')
 @Controller('admin')
@@ -38,8 +39,8 @@ export class AdminController {
   @ApiBearerAuth()
   @Get('players')
   @ApiOkResponse({ type: [PlayerResponseDto] })
-  listPlayers(@Query('status') status?: string): Promise<PlayerResponseDto[]> {
-    return this.playersService.findAll(status);
+  listPlayers(@Query() query: ListPlayersQueryDto): Promise<PlayerResponseDto[]> {
+    return this.playersService.findAll(query.status);
   }
 
   @UseGuards(AdminAuthGuard)
