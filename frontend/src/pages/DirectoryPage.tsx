@@ -38,12 +38,12 @@ export default function DirectoryPage() {
       {/* Each row is a one-line summary; click it to open the full CV. */}
       <Accordion allowMultiple>
         {players.map((p) => (
-          <AccordionItem key={p.id} bg="white" borderRadius="md" mb={3} border="1px solid" borderColor="gray.200">
+          <AccordionItem key={p.id} bg="bg.surface" borderRadius="md" mb={3} border="1px solid" borderColor="line">
             <AccordionButton py={4}>
               <Avatar size="md" name={p.fullName} src={p.avatarUrl} mr={3} />
               <Box flex={1} textAlign="left">
                 <Text fontWeight="bold">{p.fullName}</Text>
-                <Text fontSize="sm" color="gray.600">
+                <Text fontSize="sm" color="fg.muted">
                   {p.positions[0]} · {ageFrom(p.dateOfBirth)} yrs · {p.nationality} ·{' '}
                   {p.currentClub.name}
                 </Text>

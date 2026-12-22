@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiCreatedResponse,
@@ -9,6 +9,7 @@ import { Throttle } from '@nestjs/throttler';
 import { PlayersService } from './players.service';
 import { CreatePlayerDto } from './dto/create-player.dto';
 import { UpdatePlayerDto } from './dto/update-player.dto';
+import { DeletePlayerDto } from './dto/delete-player.dto';
 import { PlayerLoginDto } from './dto/player-login.dto';
 import { PlayerResponseDto } from './dto/player-response.dto';
 import { AccessTokenResponseDto } from '../common/dto/access-token-response.dto';
@@ -61,5 +62,18 @@ export class PlayersController {
   @ApiOkResponse({ type: PlayerResponseDto })
   updateMe(@Req() req: any, @Body() dto: UpdatePlayerDto): Promise<PlayerResponseDto> {
     return this.playersService.updateOwnProfile(req.player.sub, dto);
+  }
+
+  // Players delete their own account only: the id comes from the token and
+  // the password must be sent again. Limited to 5 tries a minute per IP,
+  // because this route also checks a password and so could be used to
+  // guess one with a stolen token.
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @UseGuards(PlayerAuthGuard)
+  @ApiBearerAuth()
+  @Delete('me')
+  @ApiOkResponse({ description: 'The account was deleted' })
+  deleteMe(@Req() req: any, @Body() dto: DeletePlayerDto) {
+    return this.playersService.deleteOwnAccount(req.player.sub, dto.password);
   }
 }

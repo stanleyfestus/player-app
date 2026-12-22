@@ -72,7 +72,7 @@ function formatDate(iso: string) {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <Box>
-      <Heading as="h4" size="xs" textTransform="uppercase" color="gray.500" mb={2}>
+      <Heading as="h4" size="xs" textTransform="uppercase" color="fg.muted" mb={2}>
         {title}
       </Heading>
       {children}
@@ -83,7 +83,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function Field({ label, value }: { label: string; value: ReactNode }) {
   return (
     <Box>
-      <Text fontSize="xs" color="gray.500">
+      <Text fontSize="xs" color="fg.muted">
         {label}
       </Text>
       <Text fontWeight="medium">{value}</Text>
@@ -116,7 +116,7 @@ export default function PlayerProfileView({ player }: { player: Player }) {
             </Badge>
           )}
         </Heading>
-        <Text color="gray.600">
+        <Text color="fg.muted">
           {player.positions.join(', ')} · {ageFrom(player.dateOfBirth)} yrs ·{' '}
           {player.nationality}
         </Text>
@@ -145,7 +145,7 @@ export default function PlayerProfileView({ player }: { player: Player }) {
         {player.previousClubs && player.previousClubs.length > 0 && (
           <VStack align="stretch" spacing={0} mt={2}>
             {player.previousClubs.map((c, i) => (
-              <Text key={i} fontSize="sm" color="gray.600">
+              <Text key={i} fontSize="sm" color="fg.muted">
                 {c.name} ({c.from} – {c.to})
               </Text>
             ))}
@@ -170,7 +170,7 @@ export default function PlayerProfileView({ player }: { player: Player }) {
       <Section title="Videos">
         <VStack align="stretch" spacing={1}>
           {player.videos.map((v, i) => (
-            <Link key={v.url} href={v.url} isExternal color="brand.600">
+            <Link key={v.url} href={v.url} isExternal color="accent">
               {v.title || `Highlight video ${i + 1}`}
             </Link>
           ))}
@@ -181,7 +181,7 @@ export default function PlayerProfileView({ player }: { player: Player }) {
         <Section title="Links">
           <VStack align="stretch" spacing={1}>
             {links.map(([name, url]) => (
-              <Link key={name} href={url} isExternal color="brand.600">
+              <Link key={name} href={url} isExternal color="accent">
                 {humanize(name)}
               </Link>
             ))}
@@ -206,7 +206,7 @@ export default function PlayerProfileView({ player }: { player: Player }) {
         </Section>
       )}
 
-      <Text fontSize="xs" color="gray.400">
+      <Text fontSize="xs" color="fg.muted">
         Registered {formatDate(player.createdAt)}
       </Text>
     </VStack>

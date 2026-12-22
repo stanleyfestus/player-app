@@ -174,7 +174,7 @@ export default function RegisterPage() {
         </Heading>
         <Text>
           Your profile was submitted and is pending review. You can{' '}
-          <ChakraLink as={RouterLink} to="/login" color="brand.600" fontWeight="bold">
+          <ChakraLink as={RouterLink} to="/login" color="accent" fontWeight="bold">
             log in
           </ChakraLink>{' '}
           any time to check its status.
@@ -197,7 +197,9 @@ export default function RegisterPage() {
       noValidate
       maxW="520px"
       mx="auto"
-      bg="white"
+      bg="bg.surface"
+      border="1px solid"
+      borderColor="line"
       borderRadius="xl"
       boxShadow="md"
       p={{ base: 5, md: 8 }}
@@ -207,7 +209,7 @@ export default function RegisterPage() {
       </Heading>
 
       <Box mb={6}>
-        <Text fontSize="sm" color="gray.600" mb={1}>
+        <Text fontSize="sm" color="fg.muted" mb={1}>
           Step {step} of {TOTAL_STEPS}: {STEP_TITLES[step - 1]}
         </Text>
         <Progress value={(step / TOTAL_STEPS) * 100} size="sm" borderRadius="full" />

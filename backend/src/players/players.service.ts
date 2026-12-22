@@ -1,7 +1,9 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -29,6 +31,8 @@ function sanitize(player: {
 
 @Injectable()
 export class PlayersService {
+  private readonly logger = new Logger(PlayersService.name);
+
   constructor(
     private prisma: PrismaService,
     private jwtService: JwtService,
@@ -122,6 +126,27 @@ export class PlayersService {
 
     const updated = await this.prisma.player.update({ where: { id }, data });
     return sanitize(updated);
+  }
+
+  // A player erasing their OWN account (DELETE /players/me). `id` comes from
+  // the verified token. The password is checked again here, so a stolen
+  // token alone can't delete anyone. A wrong password is a 403, not a 401:
+  // the token is fine, the confirmation is what failed, and the frontend
+  // treats 401 as "your session expired".
+  //
+  // The row is deleted for real (not just flagged): this is the erasure
+  // GDPR asks for. Nothing else in the database points at a player, so
+  // there is nothing to clean up. Only the id is logged, never name/email.
+  async deleteOwnAccount(id: string, password: string) {
+    const player = await this.prisma.player.findUnique({ where: { id } });
+    if (!player) throw new NotFoundException('Player not found');
+
+    const valid = await bcrypt.compare(password, player.passwordHash);
+    if (!valid) throw new ForbiddenException('Incorrect password');
+
+    await this.prisma.player.delete({ where: { id } });
+    this.logger.log(`Player account deleted: ${id}`);
+    return { deleted: true };
   }
 
   async updateStatus(id: string, status: string) {

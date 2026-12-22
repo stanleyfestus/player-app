@@ -10,6 +10,7 @@ import { PlayerAuthGuard } from './players/player-auth.guard';
 import { AdminController } from './admin/admin.controller';
 import { AdminService } from './admin/admin.service';
 import { AdminAuthGuard } from './admin/auth.guard';
+import { PrismaService } from './prisma/prisma.service';
 
 // Boots a real (in-memory) Nest app with the real controllers and the same
 // throttler setup as AppModule, but fake services, then fires real HTTP
@@ -29,6 +30,7 @@ describe('login rate limiting', () => {
         { provide: PlayersService, useValue: playersService },
         { provide: AdminService, useValue: adminService },
         { provide: JwtService, useValue: new JwtService({ secret: 't' }) },
+          { provide: PrismaService, useValue: { player: { findUnique: jest.fn() } } }, 
         PlayerAuthGuard,
         AdminAuthGuard,
         { provide: APP_GUARD, useClass: ThrottlerGuard },
@@ -70,6 +72,23 @@ describe('login rate limiting', () => {
     const statuses: number[] = [];
     for (let i = 0; i < 6; i++) statuses.push((await post('/players/login')).status);
 
+    expect(statuses[5]).toBe(429);
+  });
+
+  it('limits delete-account attempts too: the 6th within a minute is 429', async () => {
+    // No token is sent, so the guard answers 401 each time. The throttler
+    // runs BEFORE the route guard, so the limit still counts these.
+    const statuses: number[] = [];
+    for (let i = 0; i < 6; i++) {
+      const res = await fetch(`${baseUrl}/players/me`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: 'whatever-123' }),
+      });
+      statuses.push(res.status);
+    }
+
+    expect(statuses.slice(0, 5).every((s) => s === 401)).toBe(true);
     expect(statuses[5]).toBe(429);
   });
 

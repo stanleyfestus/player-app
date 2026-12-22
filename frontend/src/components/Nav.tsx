@@ -1,11 +1,14 @@
+import type { ReactNode } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import {
   Box,
   Flex,
+  HStack,
   Link as ChakraLink,
-  Image, 
+  Image,
   Button,
   IconButton,
+  useColorMode,
   useDisclosure,
 } from '@chakra-ui/react';
 import { useAuthStore } from '../store/authStore';
@@ -17,6 +20,34 @@ function initialsFrom(email: string) {
   const parts = name.split(/[._-]/).filter(Boolean);
   const initials = parts.length > 1 ? parts[0][0] + parts[1][0] : name.slice(0, 2);
   return initials.toUpperCase();
+}
+
+// One place for the look of every nav link: small, uppercase, monospace.
+// (The text in the page stays normal case; the uppercase is only CSS.)
+function NavLink({
+  to,
+  onClick,
+  children,
+}: {
+  to: string;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <ChakraLink
+      as={RouterLink}
+      to={to}
+      onClick={onClick}
+      fontFamily="mono"
+      fontSize="xs"
+      textTransform="uppercase"
+      letterSpacing="wider"
+      color="whiteAlpha.900"
+      _hover={{ color: 'mint.200', textDecoration: 'none' }}
+    >
+      {children}
+    </ChakraLink>
+  );
 }
 
 // Nav reads from the Zustand store instead of localStorage directly. The
@@ -31,6 +62,10 @@ export default function Nav() {
   const logout = useAuthStore((s) => s.logout);
   const navigate = useNavigate();
 
+  // useColorMode gives the current mode ('light' | 'dark') and a function
+  // that flips it. Chakra also saves the choice, so it survives a reload.
+  const { colorMode, toggleColorMode } = useColorMode();
+
   // isOpen only matters below the md breakpoint — the responsive display
   // props below make the link list ignore it entirely on wider screens.
   const { isOpen, onToggle, onClose } = useDisclosure();
@@ -43,41 +78,52 @@ export default function Nav() {
   };
 
   return (
-    <Box as="nav" bg="ink.500" color="white" px={{ base: 4, md: 5 }} py={3}>
+    <Box
+      as="nav"
+      bg="ink.500"
+      color="white"
+      px={{ base: 4, md: 5 }}
+      py={3}
+      borderBottom="1px solid"
+      borderColor="whiteAlpha.200"
+    >
       <Flex align="center" justify="space-between" wrap="wrap" gap={3}>
         <ChakraLink as={RouterLink} to="/" onClick={onClose} aria-label="Home">
-          <Flex
-            align="center"
-            justify="center"
-            w="2.4rem"
-            h="2.4rem"
+          <Image
+            src="/favicon.png"
+            alt="Your Football Agency logo"
+            boxSize="2.6rem"
+            objectFit="contain"
             borderRadius="full"
-            border="2px solid white"
-            fontWeight="bold"
-            fontSize="0.8rem"
-          >
-             <Image
-    src="/favicon.png"
-    alt="Your Football Agency logo"
-    boxSize="2.6rem"
-    objectFit="contain"
-    borderRadius="full"
-  />
-          </Flex>
+          />
         </ChakraLink>
 
-        <IconButton
-          aria-label="Toggle menu"
-          aria-expanded={isOpen}
-          onClick={onToggle}
-          display={{ base: 'inline-flex', md: 'none' }}
-          variant="outline"
-          colorScheme="whiteAlpha"
-          size="sm"
-          icon={<Box as="span">☰</Box>}
-        />
+        {/* Toggle + hamburger sit together. `order` moves the group to the
+            far right on wide screens, after the link list. */}
+        <HStack spacing={2} order={{ base: 1, md: 3 }}>
+          <IconButton
+            aria-label={`Switch to ${colorMode === 'dark' ? 'light' : 'dark'} mode`}
+            onClick={toggleColorMode}
+            variant="outline"
+            colorScheme="whiteAlpha"
+            size="sm"
+            borderRadius="full"
+            icon={<Box as="span">{colorMode === 'dark' ? '☀' : '☾'}</Box>}
+          />
+          <IconButton
+            aria-label="Toggle menu"
+            aria-expanded={isOpen}
+            onClick={onToggle}
+            display={{ base: 'inline-flex', md: 'none' }}
+            variant="outline"
+            colorScheme="whiteAlpha"
+            size="sm"
+            icon={<Box as="span">☰</Box>}
+          />
+        </HStack>
 
         <Flex
+          order={2}
           direction={{ base: 'column', md: 'row' }}
           align={{ base: 'stretch', md: 'center' }}
           display={{ base: isOpen ? 'flex' : 'none', md: 'flex' }}
@@ -87,32 +133,32 @@ export default function Nav() {
         >
           {role === null && (
             <>
-              <ChakraLink as={RouterLink} to="/register" onClick={onClose}>
+              <NavLink to="/register" onClick={onClose}>
                 Register as a Player
-              </ChakraLink>
-              <ChakraLink as={RouterLink} to="/login" onClick={onClose}>
+              </NavLink>
+              <NavLink to="/login" onClick={onClose}>
                 Player Login
-              </ChakraLink>
-              <ChakraLink as={RouterLink} to="/admin" onClick={onClose}>
+              </NavLink>
+              <NavLink to="/admin" onClick={onClose}>
                 Admin
-              </ChakraLink>
+              </NavLink>
             </>
           )}
 
           {role === 'player' && (
-            <ChakraLink as={RouterLink} to="/profile" onClick={onClose}>
+            <NavLink to="/profile" onClick={onClose}>
               My Profile
-            </ChakraLink>
+            </NavLink>
           )}
 
           {role === 'admin' && (
             <>
-              <ChakraLink as={RouterLink} to="/players" onClick={onClose}>
+              <NavLink to="/players" onClick={onClose}>
                 Player Directory
-              </ChakraLink>
-              <ChakraLink as={RouterLink} to="/admin/dashboard" onClick={onClose}>
+              </NavLink>
+              <NavLink to="/admin/dashboard" onClick={onClose}>
                 Admin Dashboard
-              </ChakraLink>
+              </NavLink>
             </>
           )}
 

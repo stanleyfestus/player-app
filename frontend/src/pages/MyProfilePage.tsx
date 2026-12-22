@@ -35,11 +35,19 @@ export default function MyProfilePage() {
         {!editing && <Button onClick={() => setEditing(true)}>Edit profile</Button>}
       </Flex>
       {!editing && (
-        <Text mb={5} color="gray.600">
+        <Text mb={5} color="fg.muted">
           {statusMessage[player.status] ?? ''}
         </Text>
       )}
-      <Box bg="white" borderRadius="xl" boxShadow="md" p={{ base: 5, md: 8 }} mt={editing ? 5 : 0}>
+      <Box
+        bg="bg.surface"
+        border="1px solid"
+        borderColor="line"
+        borderRadius="xl"
+        boxShadow="md"
+        p={{ base: 5, md: 8 }}
+        mt={editing ? 5 : 0}
+      >
         {editing ? (
           <EditProfileForm
             player={player}

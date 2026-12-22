@@ -2,6 +2,7 @@ import { Test } from '@nestjs/testing';
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -31,6 +32,7 @@ describe('PlayersService', () => {
         findMany: jest.fn(),
         findUnique: jest.fn(),
         update: jest.fn(),
+        delete: jest.fn(),
       },
     };
 
@@ -188,6 +190,38 @@ describe('PlayersService', () => {
       await expect(service.updateOwnProfile('nope', { bio: 'x' })).rejects.toThrow(
         NotFoundException,
       );
+    });
+  });
+
+  describe('deleteOwnAccount', () => {
+    it('deletes the player when the password is correct', async () => {
+      const passwordHash = await bcrypt.hash('correct-horse', 10);
+      prisma.player.findUnique.mockResolvedValue({ id: '1', passwordHash });
+      prisma.player.delete.mockResolvedValue({ id: '1' });
+
+      const result = await service.deleteOwnAccount('1', 'correct-horse');
+
+      expect(result).toEqual({ deleted: true });
+      expect(prisma.player.delete).toHaveBeenCalledWith({ where: { id: '1' } });
+    });
+
+    it('refuses a wrong password and deletes nothing', async () => {
+      const passwordHash = await bcrypt.hash('correct-horse', 10);
+      prisma.player.findUnique.mockResolvedValue({ id: '1', passwordHash });
+
+      await expect(service.deleteOwnAccount('1', 'wrong-guess')).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(prisma.player.delete).not.toHaveBeenCalled();
+    });
+
+    it('throws NotFoundException when the player does not exist', async () => {
+      prisma.player.findUnique.mockResolvedValue(null);
+
+      await expect(service.deleteOwnAccount('nope', 'whatever')).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(prisma.player.delete).not.toHaveBeenCalled();
     });
   });
 
