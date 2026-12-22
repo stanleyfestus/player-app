@@ -49,7 +49,7 @@ async function fillAboutStep(
 
 async function fillFootballStep(
   user: ReturnType<typeof userEvent.setup>,
-  { confirmAdult }: { confirmAdult: boolean },
+  { confirmAdult, acceptPrivacy = true }: { confirmAdult: boolean; acceptPrivacy?: boolean },
 ) {
   await user.selectOptions(screen.getByLabelText(/main position/i), 'Striker');
   await user.click(screen.getByLabelText('Right'));
@@ -60,6 +60,9 @@ async function fillFootballStep(
   );
   if (confirmAdult) {
     await user.click(screen.getByLabelText(/i confirm that i am/i));
+  }
+  if (acceptPrivacy) {
+    await user.click(screen.getByLabelText(/i have read the privacy policy/i));
   }
   await user.click(screen.getByRole('button', { name: /submit profile/i }));
 }
@@ -138,5 +141,31 @@ describe('RegisterPage', () => {
       await screen.findByText(/please confirm that you are 18 or older/i),
     ).toBeInTheDocument();
     expect(registerPlayer).not.toHaveBeenCalled();
+  });
+
+  it('requires the privacy policy box to be ticked, and sends nothing without it', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await fillAccountStep(user);
+    await fillAboutStep(user, '1999-05-01');
+    await fillFootballStep(user, { confirmAdult: true, acceptPrivacy: false });
+
+    expect(
+      await screen.findByText(/please confirm that you have read the privacy policy/i),
+    ).toBeInTheDocument();
+    expect(registerPlayer).not.toHaveBeenCalled();
+  });
+
+  it('links to the privacy policy in a new tab', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await fillAccountStep(user);
+    await fillAboutStep(user, '1999-05-01');
+
+    const link = screen.getByRole('link', { name: /privacy policy/i });
+    expect(link).toHaveAttribute('href', '/privacy');
+    expect(link).toHaveAttribute('target', '_blank');
   });
 });

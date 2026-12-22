@@ -22,6 +22,7 @@ import {
   VStack,
 } from '@chakra-ui/react';
 import { api } from '../api';
+import PasswordInput from '../components/PasswordInput';
 import { isAdult, MINIMUM_AGE, POSITIONS } from '../lib/player';
 import type { PreferredFoot } from '../types';
 
@@ -41,6 +42,9 @@ type FormState = {
   withoutClub: boolean;
   videoUrl: string;
   confirmAdult: boolean;
+  // Only a tick-box on this form: "I have read the privacy policy". It is
+  // checked here and is not sent to the server.
+  acceptPrivacy: boolean;
 };
 
 type Errors = Partial<Record<keyof FormState, string>>;
@@ -58,6 +62,7 @@ const EMPTY: FormState = {
   withoutClub: false,
   videoUrl: '',
   confirmAdult: false,
+  acceptPrivacy: false,
 };
 
 function isHttpUrl(value: string) {
@@ -94,6 +99,8 @@ function validateStep(step: number, f: FormState): Errors {
       e.videoUrl = 'Enter a link starting with https://';
     if (!f.confirmAdult)
       e.confirmAdult = `Please confirm that you are ${MINIMUM_AGE} or older`;
+    if (!f.acceptPrivacy)
+      e.acceptPrivacy = 'Please confirm that you have read the privacy policy';
   }
   return e;
 }
@@ -235,8 +242,7 @@ export default function RegisterPage() {
           </FormControl>
           <FormControl isInvalid={!!errors.password}>
             <FormLabel>Password</FormLabel>
-            <Input
-              type="password"
+            <PasswordInput
               value={form.password}
               onChange={onText('password')}
               autoComplete="new-password"
@@ -347,6 +353,26 @@ export default function RegisterPage() {
               I confirm that I am {MINIMUM_AGE} years old or older
             </Checkbox>
             <FormErrorMessage>{errors.confirmAdult}</FormErrorMessage>
+          </FormControl>
+          <FormControl isInvalid={!!errors.acceptPrivacy}>
+            <Checkbox
+              isChecked={form.acceptPrivacy}
+              onChange={(e) => set('acceptPrivacy', e.target.checked)}
+            >
+              {/* The policy opens in a NEW tab, so the player doesn't lose
+                  what they have already typed in this form. */}
+              I have read the{' '}
+              <ChakraLink
+                href="/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+                color="accent"
+                textDecoration="underline"
+              >
+                privacy policy
+              </ChakraLink>
+            </Checkbox>
+            <FormErrorMessage>{errors.acceptPrivacy}</FormErrorMessage>
           </FormControl>
         </VStack>
       </Box>

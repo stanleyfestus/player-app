@@ -4,6 +4,7 @@ import { Box, Button, Flex, Heading, Text } from '@chakra-ui/react';
 import { api } from '../api';
 import PlayerProfileView from '../components/PlayerProfileView';
 import EditProfileForm from '../components/EditProfileForm';
+import DeleteAccountDialog from '../components/DeleteAccountDialog';
 
 const statusMessage: Record<string, string> = {
   PENDING: 'Your profile is still waiting for review.',
@@ -58,6 +59,8 @@ export default function MyProfilePage() {
           <PlayerProfileView player={player} />
         )}
       </Box>
+      {/* Hidden while editing, so the two don't compete for attention. */}
+      {!editing && <DeleteAccountDialog />}
     </Box>
   );
 }

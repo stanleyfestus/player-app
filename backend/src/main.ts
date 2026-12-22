@@ -10,6 +10,12 @@ async function bootstrap() {
   validateEnv();
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
+  // Graceful shutdown. When Railway replaces the running version it sends
+  // the old one a SIGTERM. With hooks enabled Nest then finishes the
+  // requests in flight and closes the database connection (PrismaService's
+  // onModuleDestroy) instead of cutting everything off mid-request.
+  app.enableShutdownHooks();
+
   // On Railway, requests reach the app through Railway's proxy, so the
   // "client IP" Express sees is the proxy's, the same for every visitor.
   // Rate limiting works per IP, so without this line one person hammering
@@ -48,6 +54,8 @@ async function bootstrap() {
   const port = process.env.PORT || 3000;
   await app.listen(port);
   console.log(`Backend running on port ${port}`);
-  console.log(`API docs at http://localhost:${port}/docs`);
+  if (process.env.NODE_ENV !== 'production') {
+    console.log(`API docs at http://localhost:${port}/docs`);
+  }
 }
 bootstrap();

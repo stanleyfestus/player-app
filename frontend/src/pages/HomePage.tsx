@@ -18,11 +18,11 @@ import {
   AccordionPanel,
   AccordionIcon,
 } from '@chakra-ui/react';
+import { AGENCY_NAME, CONTACT_EMAIL } from '../config/site';
 
-// Placeholder — swap this for your agency's real inbox before going live.
 // Contact is a plain mailto: link (opens the visitor's own email app), so
-// there is no form, no backend and no visitor data for us to store.
-const CONTACT_EMAIL = 'info@vlieservice.nl';
+// there is no form, no backend and no visitor data for us to store. The
+// address and the agency name live in config/site.ts.
 
 // The big photo behind the hero. Replace the file (or this path) with your
 // own best photo; a dark, wide shot with empty space on the left works best.
@@ -390,6 +390,9 @@ export default function HomePage() {
             <Link href={`mailto:${CONTACT_EMAIL}`} color="mint.200" noOfLines={1}>
               {CONTACT_EMAIL}
             </Link>
+            <Link as={RouterLink} to="/privacy" color="mint.200" flexShrink={0}>
+              Privacy
+            </Link>
             <Text flexShrink={0}>&copy; {new Date().getFullYear()}</Text>
           </Flex>
         </Container>
@@ -520,8 +523,19 @@ export default function HomePage() {
         >
           {CONTACT_EMAIL}
         </Link>
+        <Link
+          as={RouterLink}
+          to="/privacy"
+          fontFamily="mono"
+          fontSize="xs"
+          color="mint.200"
+          display="block"
+          mb={2}
+        >
+          Privacy policy
+        </Link>
         <Text fontFamily="mono" fontSize="xs" color="gray.400">
-          &copy; {new Date().getFullYear()} Your Football Agency
+          &copy; {new Date().getFullYear()} {AGENCY_NAME}
         </Text>
       </Box>
     </Box>

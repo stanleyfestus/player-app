@@ -12,6 +12,7 @@ import {
   useDisclosure,
 } from '@chakra-ui/react';
 import { useAuthStore } from '../store/authStore';
+import { AGENCY_NAME } from '../config/site';
 
 function initialsFrom(email: string) {
   // Cheap, good-enough avatar: first letter of the email, plus the first
@@ -21,6 +22,17 @@ function initialsFrom(email: string) {
   const initials = parts.length > 1 ? parts[0][0] + parts[1][0] : name.slice(0, 2);
   return initials.toUpperCase();
 }
+
+// The nav bar follows the color mode (white in light, near-black in dark), so
+// its buttons use the "fg.main" text color, which is the opposite of the bar:
+// light on the dark bar, dark on the white bar. The built-in whiteAlpha
+// color scheme used to be here and was nearly invisible in dark mode.
+const navButtonProps = {
+  variant: 'outline',
+  color: 'fg.main',
+  borderColor: 'fg.muted',
+  _hover: { bg: 'bg.alt' },
+} as const;
 
 // One place for the look of every nav link: small, uppercase, monospace.
 // (The text in the page stays normal case; the uppercase is only CSS.)
@@ -42,8 +54,8 @@ function NavLink({
       fontSize="xs"
       textTransform="uppercase"
       letterSpacing="wider"
-      color="whiteAlpha.900"
-      _hover={{ color: 'mint.200', textDecoration: 'none' }}
+      color="fg.main"
+      _hover={{ color: 'accent', textDecoration: 'none' }}
     >
       {children}
     </ChakraLink>
@@ -80,18 +92,18 @@ export default function Nav() {
   return (
     <Box
       as="nav"
-      bg="ink.500"
-      color="white"
+      bg="bg.nav"
+      color="fg.main"
       px={{ base: 4, md: 5 }}
       py={3}
       borderBottom="1px solid"
-      borderColor="whiteAlpha.200"
+      borderColor="line"
     >
       <Flex align="center" justify="space-between" wrap="wrap" gap={3}>
         <ChakraLink as={RouterLink} to="/" onClick={onClose} aria-label="Home">
           <Image
             src="/favicon.png"
-            alt="Your Football Agency logo"
+            alt={`${AGENCY_NAME} logo`}
             boxSize="2.6rem"
             objectFit="contain"
             borderRadius="full"
@@ -104,8 +116,7 @@ export default function Nav() {
           <IconButton
             aria-label={`Switch to ${colorMode === 'dark' ? 'light' : 'dark'} mode`}
             onClick={toggleColorMode}
-            variant="outline"
-            colorScheme="whiteAlpha"
+            {...navButtonProps}
             size="sm"
             borderRadius="full"
             icon={<Box as="span">{colorMode === 'dark' ? '☀' : '☾'}</Box>}
@@ -115,8 +126,7 @@ export default function Nav() {
             aria-expanded={isOpen}
             onClick={onToggle}
             display={{ base: 'inline-flex', md: 'none' }}
-            variant="outline"
-            colorScheme="whiteAlpha"
+            {...navButtonProps}
             size="sm"
             icon={<Box as="span">☰</Box>}
           />
@@ -189,8 +199,7 @@ export default function Nav() {
               )}
               <Button
                 size="sm"
-                variant="outline"
-                colorScheme="whiteAlpha"
+                {...navButtonProps}
                 onClick={handleLogout}
               >
                 Log out

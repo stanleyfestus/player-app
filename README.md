@@ -103,7 +103,12 @@ added to the Players module.
    add it as a temporary "release" step).
 
 ## 6. Handing off admin work to a non-technical person
-
+info@vlieservice.nl
+NEW-PASSWORD
 Once deployed, give her the `/admin` URL and her login. She never needs
 Railway, Postgres, GitHub, or the dev container — just the login form and
 the approve/reject buttons on `/admin/dashboard`.
+
+# Player
+email samuel.okwaraji@naija.com
+password samuel.okwaraji

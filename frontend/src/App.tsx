@@ -6,6 +6,7 @@ import PlayerLoginPage from './pages/PlayerLoginPage';
 import MyProfilePage from './pages/MyProfilePage';
 import AdminLoginPage from './pages/AdminLoginPage';
 import AdminDashboardPage from './pages/AdminDashboardPage';
+import PrivacyPage from './pages/PrivacyPage';
 import ProtectedRoute from './components/ProtectedRoute';
 import PageContainer from './components/PageContainer';
 import Nav from './components/Nav';
@@ -19,6 +20,14 @@ export default function App() {
           {/* Home is the one page NOT wrapped in PageContainer — its hero
               sections need to span the full viewport width. */}
           <Route path="/" element={<HomePage />} />
+          <Route
+            path="/privacy"
+            element={
+              <PageContainer>
+                <PrivacyPage />
+              </PageContainer>
+            }
+          />
           <Route
             path="/register"
             element={

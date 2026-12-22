@@ -28,11 +28,21 @@ const theme = extendTheme({
     mono: `'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace`,
   },
   colors: {
+    // A Chakra color needs the FULL 50-900 scale. Solid buttons use
+    // brand.500 in light mode but brand.200 in dark mode; with those shades
+    // missing the dark-mode button had no background at all (it looked
+    // dark/empty). 200 is the pale mint used elsewhere on dark backgrounds.
     brand: {
       50: '#eaf7ee',
+      100: '#c9ebd3',
+      200: '#d4f5c9',
+      300: '#b4e8a4',
+      400: '#4caf6e',
       500: '#1f7a3d',
-      600: '#1f7a3d',
+      600: '#196632',
       700: '#14532d',
+      800: '#0f3f23',
+      900: '#0a2a18',
     },
     gold: {
       50: '#fdf3e0',
@@ -62,6 +72,8 @@ const theme = extendTheme({
       'bg.page': { default: '#f7f7f8', _dark: '#111311' },
       'bg.surface': { default: 'white', _dark: '#1a1d1a' },
       'bg.alt': { default: '#eef3ee', _dark: '#161916' },
+      // The top nav bar: white in light mode, near-black in dark mode.
+      'bg.nav': { default: 'white', _dark: '#0c0e0c' },
       'fg.main': { default: '#1a1a1a', _dark: '#eef3ee' },
       'fg.muted': { default: 'gray.600', _dark: '#a3ada3' },
       line: { default: 'gray.200', _dark: 'whiteAlpha.200' },

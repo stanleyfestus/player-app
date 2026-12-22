@@ -46,6 +46,14 @@ export const api = {
   updateMyProfile: (data: UpdatePlayerInput) =>
     request<Player>('/players/me', { method: 'PATCH', body: JSON.stringify(data) }),
 
+  // Permanently deletes the logged-in player's own account. The password is
+  // sent again as confirmation; the backend refuses with 403 if it is wrong.
+  deleteMyAccount: (password: string) =>
+    request<{ deleted: boolean }>('/players/me', {
+      method: 'DELETE',
+      body: JSON.stringify({ password }),
+    }),
+
   adminLogin: ({ email, password }: LoginInput) =>
     request<AccessTokenResponse>('/admin/login', {
       method: 'POST',
