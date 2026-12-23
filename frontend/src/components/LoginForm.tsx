@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import {
+  Alert,
+  AlertIcon,
   Box,
   Button,
   FormControl,
@@ -10,6 +12,7 @@ import {
   VStack,
 } from '@chakra-ui/react';
 import PasswordInput from './PasswordInput';
+import { useAuthStore } from '../store/authStore';
 
 // The one login form used by both the player and the admin login pages. The
 // page only says what happens on submit (call its own API, then redirect);
@@ -24,6 +27,9 @@ export default function LoginForm({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  // Set when the server rejected an old login; tells the user why they are
+  // looking at the login page again.
+  const sessionExpired = useAuthStore((s) => s.sessionExpired);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -52,6 +58,12 @@ export default function LoginForm({
         {title}
       </Heading>
       <VStack spacing={4} align="stretch">
+        {sessionExpired && (
+          <Alert status="info" borderRadius="md">
+            <AlertIcon />
+            Your session has expired. Please log in again.
+          </Alert>
+        )}
         <FormControl isRequired>
           <FormLabel>Email</FormLabel>
           <Input

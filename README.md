@@ -34,13 +34,22 @@ and Docker Desktop (or equivalent) running.
 The API runs on http://localhost:3000, the site on http://localhost:5173 —
 both ports are auto-forwarded by the dev container.
 
-To create your admin login, generate a bcrypt hash for your chosen
-password and put it in `backend/.env` as `ADMIN_PASSWORD_HASH` (along with
-`ADMIN_EMAIL`):
+To create an admin login (run it once per admin; the password is typed at a
+hidden prompt, so it never lands in a file or your shell history):
 
 ```
-node -e "require('bcryptjs').hash('yourpassword', 10).then(console.log)"
+cd backend && npm run admin:create -- someone@example.com
 ```
+
+An email that already exists is refused, so nothing gets overwritten by
+accident. To set a new password for an existing admin, add `--reset`:
+
+```
+npm run admin:create -- someone@example.com --reset
+```
+
+To remove an admin, delete their row from the `Admin` table (e.g. in `npx prisma studio`);
+their login stops working immediately.
 
 ## 2. Without a dev container (installing straight on your machine)
 
@@ -68,7 +77,7 @@ npm run dev
 
 - `POST /players` — public player registration (status defaults to PENDING)
 - `GET /players` — public directory, only returns APPROVED profiles
-- `POST /admin/login` — returns a JWT if email/password match your `.env` admin account
+- `POST /admin/login` — returns a JWT if email/password match an admin in the `Admin` table
 - `GET /admin/players?status=PENDING` — admin-only, list by status
 - `PATCH /admin/players/:id/status` — admin-only, approve/reject a profile
 
@@ -89,7 +98,8 @@ added to the Players module.
 2. In Railway, create a new project, add a **Postgres** plugin.
 3. Add a service pointing at `/backend` (Railway auto-detects Node/Nest).
    Set its environment variables (`DATABASE_URL` from the Postgres plugin,
-   `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH`, `FRONTEND_URL`).
+   `JWT_SECRET`, `FRONTEND_URL`). Admins are created after the first deploy
+   with `node dist/cli/create-admin.js someone@example.com` run in the service.
    In its build settings, run `npm ci && npx prisma generate` as the
    build command so scripts stay disabled but the client still gets
    generated.
@@ -104,7 +114,7 @@ added to the Players module.
 
 ## 6. Handing off admin work to a non-technical person
 info@vlieservice.nl
-NEW-PASSWORD
+ricardo-vliese
 Once deployed, give her the `/admin` URL and her login. She never needs
 Railway, Postgres, GitHub, or the dev container — just the login form and
 the approve/reject buttons on `/admin/dashboard`.

@@ -6,8 +6,13 @@ interface AuthState {
   token: string | null;
   role: Role;
   email: string | null;
+  // True after the server rejected our token (it expired, or the account no
+  // longer exists). The login pages use it to explain why the user is back.
+  sessionExpired: boolean;
   login: (token: string, role: 'player' | 'admin', email: string) => void;
   logout: () => void;
+  // Like logout(), but because the SERVER said the session is no longer valid.
+  expireSession: () => void;
 }
 
 // localStorage is still the actual persistence — it's what survives a
@@ -28,20 +33,30 @@ function readInitialState(): Pick<AuthState, 'token' | 'role' | 'email'> {
   };
 }
 
+function clearStoredLogin() {
+  localStorage.removeItem('authToken');
+  localStorage.removeItem('authRole');
+  localStorage.removeItem('authEmail');
+}
+
 export const useAuthStore = create<AuthState>((set) => ({
   ...readInitialState(),
+  sessionExpired: false,
 
   login: (token, role, email) => {
     localStorage.setItem('authToken', token);
     localStorage.setItem('authRole', role);
     localStorage.setItem('authEmail', email);
-    set({ token, role, email });
+    set({ token, role, email, sessionExpired: false });
   },
 
   logout: () => {
-    localStorage.removeItem('authToken');
-    localStorage.removeItem('authRole');
-    localStorage.removeItem('authEmail');
-    set({ token: null, role: null, email: null });
+    clearStoredLogin();
+    set({ token: null, role: null, email: null, sessionExpired: false });
+  },
+
+  expireSession: () => {
+    clearStoredLogin();
+    set({ token: null, role: null, email: null, sessionExpired: true });
   },
 }));

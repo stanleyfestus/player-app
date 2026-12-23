@@ -24,8 +24,12 @@ import { isAdult, MINIMUM_AGE } from './age';
 function sanitize(player: {
   passwordHash?: string;
   confirmedAdultAt?: Date;
+  reviewedAt?: Date | null;
+  reviewedByEmail?: string | null;
 }): PlayerResponseDto {
-  const { passwordHash, confirmedAdultAt, ...rest } = player;
+  // reviewedAt / reviewedByEmail are the admin audit trail. A player must
+  // not learn which admin reviewed them, so they are stripped here too.
+  const { passwordHash, confirmedAdultAt, reviewedAt, reviewedByEmail, ...rest } = player;
   return rest as unknown as PlayerResponseDto;
 }
 
@@ -149,13 +153,17 @@ export class PlayersService {
     return { deleted: true };
   }
 
-  async updateStatus(id: string, status: string) {
+  // An admin approving/rejecting a profile. `reviewerEmail` comes from the
+  // verified admin session (never from the request body) and is stored with
+  // the time, so you can tell who made each decision.
+  async updateStatus(id: string, status: string, reviewerEmail: string) {
     const player = await this.prisma.player.findUnique({ where: { id } });
     if (!player) throw new NotFoundException('Player not found');
     const updated = await this.prisma.player.update({
       where: { id },
-      data: { status },
+      data: { status, reviewedAt: new Date(), reviewedByEmail: reviewerEmail },
     });
+    this.logger.log(`Player ${id} set to ${status}`);
     return sanitize(updated);
   }
 

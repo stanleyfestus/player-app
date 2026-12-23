@@ -3,7 +3,7 @@ import { useAuthStore } from './authStore';
 
 describe('authStore', () => {
   afterEach(() => {
-    useAuthStore.setState({ token: null, role: null, email: null });
+    useAuthStore.setState({ token: null, role: null, email: null, sessionExpired: false });
     localStorage.clear();
   });
 
@@ -35,5 +35,19 @@ describe('authStore', () => {
     expect(useAuthStore.getState().role).toBeNull();
     expect(useAuthStore.getState().token).toBeNull();
     expect(localStorage.getItem('authToken')).toBeNull();
+  });
+
+  it('expireSession() logs out AND remembers that the session expired', () => {
+    useAuthStore.getState().login('abc123', 'player', 'alex@example.com');
+
+    useAuthStore.getState().expireSession();
+
+    expect(useAuthStore.getState().token).toBeNull();
+    expect(useAuthStore.getState().sessionExpired).toBe(true);
+    expect(localStorage.getItem('authToken')).toBeNull();
+
+    // Logging in again clears the notice.
+    useAuthStore.getState().login('new-token', 'player', 'alex@example.com');
+    expect(useAuthStore.getState().sessionExpired).toBe(false);
   });
 });

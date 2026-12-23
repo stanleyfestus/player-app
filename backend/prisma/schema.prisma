@@ -40,6 +40,22 @@ model Player {
   socialLinks            Json? // { instagram?, transfermarkt?, website? }
   isAvailableForTransfer Boolean?
 
+  // Audit trail: which admin last approved/rejected this profile, and when.
+  // Kept in the database only; never sent to the browser (see sanitize()).
+  reviewedAt      DateTime?
+  reviewedByEmail String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+// One row per admin (you, Eva, ...). Created with `npm run admin:create`,
+// never through the API: there is deliberately no "register admin" route.
+// Deleting a row locks that person out at once (see AdminAuthGuard).
+model Admin {
+  id           String   @id @default(uuid())
+  email        String   @unique // stored lower-case
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 }

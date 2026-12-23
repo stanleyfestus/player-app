@@ -6,6 +6,7 @@ import {
   Patch,
   Post,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
@@ -50,7 +51,9 @@ export class AdminController {
   updateStatus(
     @Param('id') id: string,
     @Body() dto: UpdatePlayerStatusDto,
+    @Req() req: { admin: { email: string } },
   ): Promise<PlayerResponseDto> {
-    return this.playersService.updateStatus(id, dto.status);
+    // req.admin is set by AdminAuthGuard from the verified token + database.
+    return this.playersService.updateStatus(id, dto.status, req.admin.email);
   }
 }

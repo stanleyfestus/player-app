@@ -237,13 +237,34 @@ describe('PlayersService', () => {
       prisma.player.findUnique.mockResolvedValue(existing);
       prisma.player.update.mockResolvedValue(updated);
 
-      const result = await service.updateStatus('1', 'APPROVED');
+      const result = await service.updateStatus('1', 'APPROVED', 'eva@example.com');
 
       expect(result).toEqual({ id: '1', fullName: 'Alex', status: 'APPROVED' });
+      // The decision is stored together with who made it and when.
       expect(prisma.player.update).toHaveBeenCalledWith({
         where: { id: '1' },
-        data: { status: 'APPROVED' },
+        data: {
+          status: 'APPROVED',
+          reviewedAt: expect.any(Date),
+          reviewedByEmail: 'eva@example.com',
+        },
       });
+    });
+
+    it('never returns the reviewer audit fields to the caller', async () => {
+      prisma.player.findUnique.mockResolvedValue({ id: '1', passwordHash: 'x' });
+      prisma.player.update.mockResolvedValue({
+        id: '1',
+        status: 'REJECTED',
+        passwordHash: 'x',
+        reviewedAt: new Date(),
+        reviewedByEmail: 'eva@example.com',
+      });
+
+      const result = await service.updateStatus('1', 'REJECTED', 'eva@example.com');
+
+      expect(result).not.toHaveProperty('reviewedAt');
+      expect(result).not.toHaveProperty('reviewedByEmail');
     });
 
     it('throws NotFoundException when no player has that id', async () => {
@@ -254,7 +275,9 @@ describe('PlayersService', () => {
       // "not found".
       prisma.player.findUnique.mockResolvedValue(null);
 
-      await expect(service.updateStatus('missing-id', 'APPROVED')).rejects.toThrow(
+      await expect(
+        service.updateStatus('missing-id', 'APPROVED', 'eva@example.com'),
+      ).rejects.toThrow(
         NotFoundException,
       );
       expect(prisma.player.update).not.toHaveBeenCalled();

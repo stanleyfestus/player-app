@@ -1,36 +1,47 @@
-import { Injectable,  Logger, UnauthorizedException } from '@nestjs/common';
+import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
+import { PrismaService } from '../prisma/prisma.service';
+
+// A real bcrypt hash of a throwaway string. When the email is unknown we
+// still compare the typed password against this, so an unknown email takes
+// as long as a wrong password and the response time doesn't reveal which
+// emails are admins.
+const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', 10);
 
 @Injectable()
 export class AdminService {
   private readonly logger = new Logger(AdminService.name);
 
-  constructor(private jwtService: JwtService) {}
+  constructor(
+    private prisma: PrismaService,
+    private jwtService: JwtService,
+  ) {}
 
   async login(email: string, password: string) {
-    const adminEmail = process.env.ADMIN_EMAIL;
-    const adminPasswordHash = process.env.ADMIN_PASSWORD_HASH;
+    // Emails are stored lower-case, so "Eva@Example.com" still finds her.
+    const admin = await this.prisma.admin.findUnique({
+      where: { email: email.trim().toLowerCase() },
+    });
 
-    if (!adminEmail || !adminPasswordHash) {
-      
-      this.logger.error('ADMIN_EMAIL or ADMIN_PASSWORD_HASH is not set');
-      throw new UnauthorizedException('Invalid credentials');
-    }
+    // Always run bcrypt exactly once, found or not (see DUMMY_HASH).
+    const passwordOk = await bcrypt.compare(password, admin?.passwordHash ?? DUMMY_HASH);
 
-    const emailOk = email === adminEmail;
-    const passwordOk = await bcrypt.compare(password, adminPasswordHash);
-
-    if (process.env.NODE_ENV !== 'production' && !emailOk) {
-      this.logger.debug('Admin email does not match', `${email}`);
-    }
-
-    if (!emailOk || !passwordOk) {
+    if (!admin || !passwordOk) {
+      // Same message for "no such admin" and "wrong password", and the
+      // attempted email is never logged (it is user-supplied text).
+      if (process.env.NODE_ENV !== 'production' && !admin) {
+        this.logger.debug('No admin account with that email');
+      }
       this.logger.warn('Admin login failed');
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    this.logger.log('Admin login succeeded');
-    return { accessToken: this.jwtService.sign({ role: 'admin', email }) };
+    // The id (not the email) goes in the log, so you can still tell WHICH
+    // admin logged in without writing personal data into the logs.
+    this.logger.log(`Admin login succeeded: ${admin.id}`);
+    return {
+      accessToken: this.jwtService.sign({ role: 'admin', sub: admin.id, email: admin.email }),
+    };
   }
 }

@@ -7,6 +7,7 @@ import MyProfilePage from './pages/MyProfilePage';
 import AdminLoginPage from './pages/AdminLoginPage';
 import AdminDashboardPage from './pages/AdminDashboardPage';
 import PrivacyPage from './pages/PrivacyPage';
+import NotFoundPage from './pages/NotFoundPage';
 import ProtectedRoute from './components/ProtectedRoute';
 import PageContainer from './components/PageContainer';
 import Nav from './components/Nav';
@@ -90,6 +91,16 @@ export default function App() {
                   <AdminDashboardPage />
                 </PageContainer>
               </ProtectedRoute>
+            }
+          />
+
+          {/* Anything that matched nothing above. Must stay last. */}
+          <Route
+            path="*"
+            element={
+              <PageContainer>
+                <NotFoundPage />
+              </PageContainer>
             }
           />
         </Routes>

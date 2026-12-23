@@ -25,6 +25,15 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     },
   });
   if (!res.ok) {
+    // A 401 while we were holding a token means the token is no longer
+    // valid (it expired after 12 hours, or the account was deleted). Log
+    // the user out so the protected pages send them to the login page.
+    // The login calls themselves are left alone: there a 401 simply means
+    // "wrong email or password".
+    if (res.status === 401 && token && !path.endsWith('/login')) {
+      useAuthStore.getState().expireSession();
+      throw new Error('Your session has expired. Please log in again.');
+    }
     const body = await res.json().catch(() => ({}));
     throw new Error(body.message || 'Request failed');
   }
