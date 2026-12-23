@@ -137,6 +137,10 @@ export default function Nav() {
             boxSize="2.6rem"
             objectFit="contain"
             borderRadius="full"
+            // The logo is white on transparent, so it needs a dark circle
+            // behind it to show on the white light-mode nav bar.
+            bg="#111311"
+            p="2px"
           />
         </ChakraLink>
 
