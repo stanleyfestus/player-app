@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Box, Button, Flex, Heading, Text } from '@chakra-ui/react';
+import { Box, Button, Flex, Heading, HStack, Text } from '@chakra-ui/react';
 import { api } from '../api';
 import PlayerProfileView from '../components/PlayerProfileView';
 import EditProfileForm from '../components/EditProfileForm';
@@ -33,7 +33,12 @@ export default function MyProfilePage() {
         <Heading as="h1" size="lg">
           {editing ? 'Edit profile' : 'My Profile'}
         </Heading>
-        {!editing && <Button onClick={() => setEditing(true)}>Edit profile</Button>}
+        {!editing && (
+          <HStack spacing={3} wrap="wrap">
+            <Button onClick={() => setEditing(true)}>Edit profile</Button>
+            <DeleteAccountDialog />
+          </HStack>
+        )}
       </Flex>
       {!editing && (
         <Text mb={5} color="fg.muted">
@@ -59,8 +64,6 @@ export default function MyProfilePage() {
           <PlayerProfileView player={player} />
         )}
       </Box>
-      {/* Hidden while editing, so the two don't compete for attention. */}
-      {!editing && <DeleteAccountDialog />}
     </Box>
   );
 }

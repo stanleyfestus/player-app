@@ -8,12 +8,10 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogOverlay,
-  Box,
   Button,
   FormControl,
   FormErrorMessage,
   FormLabel,
-  Heading,
   Text,
   useDisclosure,
   useToast,
@@ -22,8 +20,8 @@ import { api } from '../api';
 import { useAuthStore } from '../store/authStore';
 import PasswordInput from './PasswordInput';
 
-// "Danger zone" on My Profile: lets a player permanently delete their own
-// account. They must type their password again, so someone who finds a
+// The "Delete my profile" button on My Profile (next to "Edit profile"):
+// lets a player permanently delete their own account. They must type their password again, so someone who finds a
 // logged-in phone (or steals a login token) can't erase the account.
 export default function DeleteAccountDialog() {
   const { isOpen, onOpen, onClose } = useDisclosure();
@@ -68,20 +66,9 @@ export default function DeleteAccountDialog() {
   };
 
   return (
-    <Box
-      mt={8}
-      p={{ base: 5, md: 6 }}
-      border="1px solid"
-      borderColor="red.400"
-      borderRadius="xl"
-    >
-      <Heading as="h2" size="md" mb={2}>
-        Delete my profile
-      </Heading>
-      <Text color="fg.muted" mb={4}>
-        This permanently removes your profile and all your data. It cannot be
-        undone.
-      </Text>
+    <>
+      {/* Deliberately just a button, the same size as "Edit profile". All the
+          warning text is inside the dialog, where it matters. */}
       <Button colorScheme="red" variant="outline" onClick={onOpen}>
         Delete my profile
       </Button>
@@ -97,8 +84,8 @@ export default function DeleteAccountDialog() {
             <AlertDialogHeader>Delete your profile?</AlertDialogHeader>
             <AlertDialogBody>
               <Text mb={4}>
-                Your profile, videos and contact details will be deleted for
-                good. Enter your password to confirm it is you.
+                This permanently removes your profile and all your data, and it
+                cannot be undone. Enter your password to confirm it is you.
               </Text>
               <FormControl isInvalid={mutation.isError}>
                 <FormLabel>Password</FormLabel>
@@ -132,6 +119,6 @@ export default function DeleteAccountDialog() {
           </AlertDialogContent>
         </AlertDialogOverlay>
       </AlertDialog>
-    </Box>
+    </>
   );
 }
