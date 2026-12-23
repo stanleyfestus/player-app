@@ -16,7 +16,10 @@ export default function LanguageSwitch() {
   const { t } = useT();
 
   return (
-    <ButtonGroup isAttached size="xs" role="group" aria-label={t('nav.language')}>
+    // translate="no" stops the browser's automatic page translation from
+    // changing the labels: on a Dutch page, Chrome turns "EN" (Dutch for
+    // "and") into "AND".
+    <ButtonGroup isAttached size="xs" role="group" aria-label={t('nav.language')} translate="no">
       {OPTIONS.map((o) => {
         const active = o.lang === lang;
         return (
