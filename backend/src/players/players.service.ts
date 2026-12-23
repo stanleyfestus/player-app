@@ -94,6 +94,13 @@ export class PlayersService {
     return players.map(sanitize);
   }
 
+  // How many players have this status. Used for the admin's "waiting for
+  // review" badge, which is polled every minute, so it counts in the database
+  // and does not load (and send) whole profiles with their photos.
+  countByStatus(status: string) {
+    return this.prisma.player.count({ where: { status } });
+  }
+
   async findOwnProfile(id: string) {
     const player = await this.prisma.player.findUnique({ where: { id } });
     if (!player) throw new NotFoundException('Player not found');

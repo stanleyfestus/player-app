@@ -33,6 +33,7 @@ describe('PlayersService', () => {
         findUnique: jest.fn(),
         update: jest.fn(),
         delete: jest.fn(),
+        count: jest.fn(),
       },
     };
 
@@ -118,6 +119,15 @@ describe('PlayersService', () => {
       const saved = prisma.player.create.mock.calls[0][0].data;
       expect(saved.videos).toEqual([]);
       expect(saved.avatarUrl).toBe('data:image/jpeg;base64,/9j/4AAQSkZJRg==');
+    });
+  });
+
+  describe('countByStatus', () => {
+    it('counts the players with that status in the database', async () => {
+      prisma.player.count.mockResolvedValue(3);
+
+      await expect(service.countByStatus('PENDING')).resolves.toBe(3);
+      expect(prisma.player.count).toHaveBeenCalledWith({ where: { status: 'PENDING' } });
     });
   });
 

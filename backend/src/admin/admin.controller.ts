@@ -36,6 +36,15 @@ export class AdminController {
     return this.adminService.login(dto.email, dto.password);
   }
 
+  // A tiny number for the "waiting for review" badge in the admin nav.
+  @UseGuards(AdminAuthGuard)
+  @ApiBearerAuth()
+  @Get('players/pending-count')
+  @ApiOkResponse({ schema: { example: { count: 3 } } })
+  async pendingCount(): Promise<{ count: number }> {
+    return { count: await this.playersService.countByStatus('PENDING') };
+  }
+
   @UseGuards(AdminAuthGuard)
   @ApiBearerAuth()
   @Get('players')

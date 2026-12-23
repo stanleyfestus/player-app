@@ -18,6 +18,9 @@ export default function AdminDashboardPage() {
     queryKey: ['admin-players', filter],
     queryFn: () =>
       api.adminListPlayers(filter === 'ALL' ? undefined : (filter as PlayerStatus)),
+    // New registrations show up on their own: the list is re-fetched every
+    // minute, and (by default) whenever you come back to this browser tab.
+    refetchInterval: 60_000,
   });
 
   // useMutation is for the "changing something" half of TanStack Query
@@ -30,6 +33,8 @@ export default function AdminDashboardPage() {
       api.adminUpdateStatus(id, status),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-players'] });
+      // The nav badge counts pending profiles, so it changes too.
+      queryClient.invalidateQueries({ queryKey: ['admin-pending-count'] });
     },
   });
 

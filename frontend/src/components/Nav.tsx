@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import {
+  Badge,
   Box,
   Flex,
   HStack,
@@ -11,6 +13,7 @@ import {
   useColorMode,
   useDisclosure,
 } from '@chakra-ui/react';
+import { api } from '../api';
 import { useAuthStore } from '../store/authStore';
 import { AGENCY_NAME } from '../config/site';
 
@@ -59,6 +62,30 @@ function NavLink({
     >
       {children}
     </ChakraLink>
+  );
+}
+
+// The red number next to "Admin Dashboard": how many profiles are waiting for
+// review. It is its own component so that only a logged-in admin ever makes
+// the request. Re-checked every minute, and when the tab is focused again.
+function PendingBadge() {
+  const { data } = useQuery({
+    queryKey: ['admin-pending-count'],
+    queryFn: api.adminPendingCount,
+    refetchInterval: 60_000,
+  });
+  if (!data?.count) return null; // nothing waiting (or not loaded yet): show nothing
+  return (
+    <Badge
+      ml={2}
+      colorScheme="red"
+      variant="solid"
+      borderRadius="full"
+      px={2}
+      aria-label={`${data.count} waiting for review`}
+    >
+      {data.count}
+    </Badge>
   );
 }
 
@@ -168,6 +195,7 @@ export default function Nav() {
               </NavLink>
               <NavLink to="/admin/dashboard" onClick={onClose}>
                 Admin Dashboard
+                <PendingBadge />
               </NavLink>
             </>
           )}

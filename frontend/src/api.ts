@@ -74,6 +74,9 @@ export const api = {
   adminListPlayers: (status?: PlayerStatus) =>
     request<Player[]>(`/admin/players${status ? `?status=${status}` : ''}`),
 
+  // Just a number: how many profiles are waiting for review (nav badge).
+  adminPendingCount: () => request<{ count: number }>('/admin/players/pending-count'),
+
   adminUpdateStatus: (id: string, status: PlayerStatus) =>
     request<Player>(`/admin/players/${id}/status`, {
       method: 'PATCH',
