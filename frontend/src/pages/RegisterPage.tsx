@@ -25,10 +25,12 @@ import { api } from '../api';
 import AvatarPicker from '../components/AvatarPicker';
 import PasswordInput from '../components/PasswordInput';
 import { isAdult, MINIMUM_AGE, POSITIONS } from '../lib/player';
+import { positionLabel, translateError, useT, type TFunction } from '../i18n';
 import type { PreferredFoot } from '../types';
 
 const TOTAL_STEPS = 3;
-const STEP_TITLES = ['Account', 'About you', 'Football'];
+// Keys of the three step names (translated where they are shown).
+const STEP_TITLE_KEYS = ['reg.step1', 'reg.step2', 'reg.step3'] as const;
 
 type FormState = {
   fullName: string;
@@ -80,36 +82,37 @@ function isHttpUrl(value: string) {
 // Returns the errors for ONE step. The same function powers both layouts:
 // on a phone it runs when you press Next, on a big screen it runs for all
 // three steps at once when you press Submit.
-function validateStep(step: number, f: FormState): Errors {
+function validateStep(step: number, f: FormState, t: TFunction): Errors {
   const e: Errors = {};
   if (step === 1) {
-    if (!f.fullName.trim()) e.fullName = 'Enter your full name';
-    if (!/^\S+@\S+\.\S+$/.test(f.email)) e.email = 'Enter a valid email address';
-    if (f.password.length < 8) e.password = 'Use at least 8 characters';
+    if (!f.fullName.trim()) e.fullName = t('reg.errName');
+    if (!/^\S+@\S+\.\S+$/.test(f.email)) e.email = t('reg.errEmail');
+    if (f.password.length < 8) e.password = t('reg.errPassword');
   }
   if (step === 2) {
-    if (!f.dateOfBirth) e.dateOfBirth = 'Enter your date of birth';
+    if (!f.dateOfBirth) e.dateOfBirth = t('reg.errDob');
     else if (!isAdult(f.dateOfBirth))
-      e.dateOfBirth = `You must be at least ${MINIMUM_AGE} years old to register`;
-    if (!f.nationality.trim()) e.nationality = 'Enter your nationality';
+      e.dateOfBirth = t('reg.errAge', { age: MINIMUM_AGE });
+    if (!f.nationality.trim()) e.nationality = t('reg.errNationality');
   }
   if (step === 3) {
-    if (!f.mainPosition) e.mainPosition = 'Choose your main position';
-    if (!f.preferredFoot) e.preferredFoot = 'Choose your preferred foot';
+    if (!f.mainPosition) e.mainPosition = t('reg.errPosition');
+    if (!f.preferredFoot) e.preferredFoot = t('reg.errFoot');
     if (!f.withoutClub && !f.clubName.trim())
-      e.clubName = 'Enter your club, or tick "I don\'t have a club"';
+      e.clubName = t('reg.errClub');
     // The highlight link is optional; if one is typed it must be a real link.
     if (f.videoUrl.trim() && !isHttpUrl(f.videoUrl.trim()))
-      e.videoUrl = 'Enter a link starting with https://';
+      e.videoUrl = t('reg.errLink');
     if (!f.confirmAdult)
-      e.confirmAdult = `Please confirm that you are ${MINIMUM_AGE} or older`;
+      e.confirmAdult = t('reg.errConfirmAdult', { age: MINIMUM_AGE });
     if (!f.acceptPrivacy)
-      e.acceptPrivacy = 'Please confirm that you have read the privacy policy';
+      e.acceptPrivacy = t('reg.errPrivacy');
   }
   return e;
 }
 
 export default function RegisterPage() {
+  const { t, tn } = useT();
   const [form, setForm] = useState<FormState>(EMPTY);
   const [errors, setErrors] = useState<Errors>({});
   const [step, setStep] = useState(1); // only matters on small screens
@@ -128,7 +131,7 @@ export default function RegisterPage() {
       set(key, e.target.value as never);
 
   const goNext = () => {
-    const stepErrors = validateStep(step, form);
+    const stepErrors = validateStep(step, form, t);
     setErrors(stepErrors);
     if (Object.keys(stepErrors).length === 0) setStep(step + 1);
   };
@@ -138,15 +141,15 @@ export default function RegisterPage() {
     setServerError('');
 
     const all: Errors = {
-      ...validateStep(1, form),
-      ...validateStep(2, form),
-      ...validateStep(3, form),
+      ...validateStep(1, form, t),
+      ...validateStep(2, form, t),
+      ...validateStep(3, form, t),
     };
     setErrors(all);
     if (Object.keys(all).length > 0) {
       // On a phone, jump back to the first step that has a problem.
       for (let s = 1; s <= TOTAL_STEPS; s++) {
-        if (Object.keys(validateStep(s, form)).length > 0) {
+        if (Object.keys(validateStep(s, form, t)).length > 0) {
           setStep(s);
           break;
         }
@@ -175,7 +178,7 @@ export default function RegisterPage() {
       setStatus('done');
     } catch (err) {
       setStatus('idle');
-      setServerError(err instanceof Error ? err.message : 'Something went wrong');
+      setServerError(translateError(err, t));
     }
   };
 
@@ -183,14 +186,16 @@ export default function RegisterPage() {
     return (
       <Box textAlign="center" py={8}>
         <Heading size="md" mb={3}>
-          Thanks, you're registered!
+          {t('reg.thanks')}
         </Heading>
         <Text>
-          Your profile was submitted and is pending review. You can{' '}
-          <ChakraLink as={RouterLink} to="/login" color="accent" fontWeight="bold">
-            log in
-          </ChakraLink>{' '}
-          any time to check its status.
+          {tn('reg.pending', {
+            link: (
+              <ChakraLink as={RouterLink} to="/login" color="accent" fontWeight="bold">
+                {t('reg.loginLink')}
+              </ChakraLink>
+            ),
+          })}
         </Text>
       </Box>
     );
@@ -218,12 +223,16 @@ export default function RegisterPage() {
       p={{ base: 5, md: 8 }}
     >
       <Heading as="h1" size="lg" mb={4}>
-        Player Registration
+        {t('reg.title')}
       </Heading>
 
       <Box mb={6}>
         <Text fontSize="sm" color="fg.muted" mb={1}>
-          Step {step} of {TOTAL_STEPS}: {STEP_TITLES[step - 1]}
+          {t('reg.stepOf', {
+            step,
+            total: TOTAL_STEPS,
+            title: t(STEP_TITLE_KEYS[step - 1]),
+          })}
         </Text>
         <Progress value={(step / TOTAL_STEPS) * 100} size="sm" borderRadius="full" />
       </Box>
@@ -232,12 +241,12 @@ export default function RegisterPage() {
         {/* STEP 1 — Account */}
         <VStack align="stretch" spacing={4} {...section(1)}>
           <FormControl isInvalid={!!errors.fullName}>
-            <FormLabel>Full name</FormLabel>
+            <FormLabel>{t('reg.fullName')}</FormLabel>
             <Input value={form.fullName} onChange={onText('fullName')} autoComplete="name" />
             <FormErrorMessage>{errors.fullName}</FormErrorMessage>
           </FormControl>
           <FormControl isInvalid={!!errors.email}>
-            <FormLabel>Email</FormLabel>
+            <FormLabel>{t('common.email')}</FormLabel>
             <Input
               type="email"
               value={form.email}
@@ -247,13 +256,13 @@ export default function RegisterPage() {
             <FormErrorMessage>{errors.email}</FormErrorMessage>
           </FormControl>
           <FormControl isInvalid={!!errors.password}>
-            <FormLabel>Password</FormLabel>
+            <FormLabel>{t('common.password')}</FormLabel>
             <PasswordInput
               value={form.password}
               onChange={onText('password')}
               autoComplete="new-password"
             />
-            <FormHelperText>At least 8 characters</FormHelperText>
+            <FormHelperText>{t('reg.passwordHelp')}</FormHelperText>
             <FormErrorMessage>{errors.password}</FormErrorMessage>
           </FormControl>
         </VStack>
@@ -261,7 +270,7 @@ export default function RegisterPage() {
         {/* STEP 2 — About you */}
         <VStack align="stretch" spacing={4} {...section(2)}>
           <FormControl isInvalid={!!errors.dateOfBirth}>
-            <FormLabel>Date of birth</FormLabel>
+            <FormLabel>{t('reg.dob')}</FormLabel>
             <Input
               type="date"
               value={form.dateOfBirth}
@@ -269,11 +278,11 @@ export default function RegisterPage() {
               onChange={onText('dateOfBirth')}
               autoComplete="bday"
             />
-            <FormHelperText>You must be {MINIMUM_AGE} or older</FormHelperText>
+            <FormHelperText>{t('reg.dobHelp', { age: MINIMUM_AGE })}</FormHelperText>
             <FormErrorMessage>{errors.dateOfBirth}</FormErrorMessage>
           </FormControl>
           <FormControl isInvalid={!!errors.nationality}>
-            <FormLabel>Nationality</FormLabel>
+            <FormLabel>{t('reg.nationality')}</FormLabel>
             <Input value={form.nationality} onChange={onText('nationality')} />
             <FormErrorMessage>{errors.nationality}</FormErrorMessage>
           </FormControl>
@@ -287,50 +296,50 @@ export default function RegisterPage() {
         {/* STEP 3 — Football */}
         <VStack align="stretch" spacing={4} {...section(3)}>
           <FormControl isInvalid={!!errors.mainPosition}>
-            <FormLabel>Main position</FormLabel>
+            <FormLabel>{t('reg.mainPosition')}</FormLabel>
             <Select
-              placeholder="Choose…"
+              placeholder={t('reg.choose')}
               value={form.mainPosition}
               onChange={onText('mainPosition')}
             >
               {POSITIONS.map((p) => (
                 <option key={p} value={p}>
-                  {p}
+                  {positionLabel(t, p)}
                 </option>
               ))}
             </Select>
             <FormErrorMessage>{errors.mainPosition}</FormErrorMessage>
           </FormControl>
           <FormControl>
-            <FormLabel>Second position (optional)</FormLabel>
+            <FormLabel>{t('reg.secondPosition')}</FormLabel>
             <Select
-              placeholder="None"
+              placeholder={t('reg.none')}
               value={form.secondPosition}
               onChange={onText('secondPosition')}
             >
               {POSITIONS.filter((p) => p !== form.mainPosition).map((p) => (
                 <option key={p} value={p}>
-                  {p}
+                  {positionLabel(t, p)}
                 </option>
               ))}
             </Select>
           </FormControl>
           <FormControl as="fieldset" isInvalid={!!errors.preferredFoot}>
-            <FormLabel as="legend">Preferred foot</FormLabel>
+            <FormLabel as="legend">{t('reg.foot')}</FormLabel>
             <RadioGroup
               value={form.preferredFoot}
               onChange={(v) => set('preferredFoot', v as PreferredFoot)}
             >
               <HStack spacing={5}>
-                <Radio value="LEFT">Left</Radio>
-                <Radio value="RIGHT">Right</Radio>
-                <Radio value="BOTH">Both</Radio>
+                <Radio value="LEFT">{t('foot.LEFT')}</Radio>
+                <Radio value="RIGHT">{t('foot.RIGHT')}</Radio>
+                <Radio value="BOTH">{t('foot.BOTH')}</Radio>
               </HStack>
             </RadioGroup>
             <FormErrorMessage>{errors.preferredFoot}</FormErrorMessage>
           </FormControl>
           <FormControl isInvalid={!!errors.clubName}>
-            <FormLabel>Current club</FormLabel>
+            <FormLabel>{t('reg.club')}</FormLabel>
             <Input
               value={form.clubName}
               onChange={onText('clubName')}
@@ -341,19 +350,19 @@ export default function RegisterPage() {
               isChecked={form.withoutClub}
               onChange={(e) => set('withoutClub', e.target.checked)}
             >
-              I don't have a club
+              {t('reg.noClub')}
             </Checkbox>
             <FormErrorMessage>{errors.clubName}</FormErrorMessage>
           </FormControl>
           <FormControl isInvalid={!!errors.videoUrl}>
-            <FormLabel>Highlight video link (optional)</FormLabel>
+            <FormLabel>{t('reg.video')}</FormLabel>
             <Input
               type="url"
               placeholder="https://"
               value={form.videoUrl}
               onChange={onText('videoUrl')}
             />
-            <FormHelperText>YouTube, Instagram or similar</FormHelperText>
+            <FormHelperText>{t('reg.videoHelp')}</FormHelperText>
             <FormErrorMessage>{errors.videoUrl}</FormErrorMessage>
           </FormControl>
           <FormControl isInvalid={!!errors.confirmAdult}>
@@ -361,7 +370,7 @@ export default function RegisterPage() {
               isChecked={form.confirmAdult}
               onChange={(e) => set('confirmAdult', e.target.checked)}
             >
-              I confirm that I am {MINIMUM_AGE} years old or older
+              {t('reg.confirmAdult', { age: MINIMUM_AGE })}
             </Checkbox>
             <FormErrorMessage>{errors.confirmAdult}</FormErrorMessage>
           </FormControl>
@@ -372,16 +381,19 @@ export default function RegisterPage() {
             >
               {/* The policy opens in a NEW tab, so the player doesn't lose
                   what they have already typed in this form. */}
-              I have read the{' '}
-              <ChakraLink
-                href="/privacy"
-                target="_blank"
-                rel="noopener noreferrer"
-                color="accent"
-                textDecoration="underline"
-              >
-                privacy policy
-              </ChakraLink>
+              {tn('reg.privacy', {
+                link: (
+                  <ChakraLink
+                    href="/privacy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    color="accent"
+                    textDecoration="underline"
+                  >
+                    {t('reg.privacyLink')}
+                  </ChakraLink>
+                ),
+              })}
             </Checkbox>
             <FormErrorMessage>{errors.acceptPrivacy}</FormErrorMessage>
           </FormControl>
@@ -399,10 +411,10 @@ export default function RegisterPage() {
       <HStack mt={6} spacing={3}>
         {step > 1 && (
           <Button variant="outline" onClick={() => setStep(step - 1)}>
-            Back
+            {t('common.back')}
           </Button>
         )}
-        {step < TOTAL_STEPS && <Button onClick={goNext}>Next</Button>}
+        {step < TOTAL_STEPS && <Button onClick={goNext}>{t('common.next')}</Button>}
       </HStack>
 
       {step === TOTAL_STEPS && (
@@ -411,9 +423,9 @@ export default function RegisterPage() {
           size="lg"
           mt={6}
           isLoading={status === 'submitting'}
-          loadingText="Submitting…"
+          loadingText={t('reg.submitting')}
         >
-          Submit profile
+          {t('reg.submit')}
         </Button>
       )}
     </Box>

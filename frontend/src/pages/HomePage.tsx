@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import {
   Box,
@@ -19,6 +19,7 @@ import {
   AccordionIcon,
 } from '@chakra-ui/react';
 import { AGENCY_NAME, CONTACT_EMAIL } from '../config/site';
+import { useT, type TKey } from '../i18n';
 
 // Contact is a plain mailto: link (opens the visitor's own email app), so
 // there is no form, no backend and no visitor data for us to store. The
@@ -30,43 +31,32 @@ const HERO_IMAGE = '/images/services/stadium.jpg';
 
 // The page content lives here once and is shown two ways: as full sections
 // on desktop, and as tap-to-open rows under the hero on phones.
-const STEPS = [
-  { n: '01', title: 'Build your profile', body: 'Add your position, club, bio and a highlight video.' },
-  { n: '02', title: 'Get reviewed', body: 'Our team checks every profile before it goes live.' },
-  { n: '03', title: 'Get discovered', body: 'Approved players are visible to clubs and scouts.' },
+// Titles and texts are translation keys (see i18n/en.ts and nl.ts); they are
+// turned into the visitor's language where they are shown.
+const STEPS: Array<{ n: string; title: TKey; body: TKey }> = [
+  { n: '01', title: 'home.step1.title', body: 'home.step1.body' },
+  { n: '02', title: 'home.step2.title', body: 'home.step2.body' },
+  { n: '03', title: 'home.step3.title', body: 'home.step3.body' },
 ];
 
-const SERVICES = [
-  {
-    image: '/images/services/full-player-support.avif',
-    title: 'Full player support',
-    body: 'Day-to-day mental and sporting support alongside every service.',
-  },
-  {
-    image: '/images/services/trial-placements.avif',
-    title: 'Trial placements',
-    body: 'Your profile in front of clubs offering trial spots.',
-  },
-  {
-    image: '/images/services/match-reporting.avif',
-    title: 'Match reporting',
-    body: 'Your performances, organized clearly for clubs.',
-  },
-  {
-    image: '/images/services/contract-support.avif',
-    title: 'Contract support',
-    body: 'Presenting you to professional football organizations.',
-  },
-  {
-    image: '/images/services/career-advice.avif',
-    title: 'Career advice',
-    body: 'Know your goal and the steps it takes to get there.',
-  },
-  {
-    image: '/images/services/pitch-texture.svg',
-    title: 'Enjoy the game',
-    body: 'Enjoy the game and have fun on the pitch.',
-  },
+const SERVICES: Array<{ image: string; title: TKey; body: TKey }> = [
+  { image: '/images/services/full-player-support.avif', title: 'home.service1.title', body: 'home.service1.body' },
+  { image: '/images/services/trial-placements.avif', title: 'home.service2.title', body: 'home.service2.body' },
+  { image: '/images/services/match-reporting.avif', title: 'home.service3.title', body: 'home.service3.body' },
+  { image: '/images/services/contract-support.avif', title: 'home.service4.title', body: 'home.service4.body' },
+  { image: '/images/services/career-advice.avif', title: 'home.service5.title', body: 'home.service5.body' },
+  { image: '/images/services/pitch-texture.svg', title: 'home.service6.title', body: 'home.service6.body' },
+];
+
+// Partner logos. Each file lives in public/images/partners/ under the name
+// below. `plate` is the colour of the small tile behind the logo: a white
+// logo (like ProAgent's) needs a dark tile, a dark logo needs a light one.
+// A logo whose file is missing is simply left out.
+const PARTNERS: Array<{ name: string; file: string; plate: 'light' | 'dark' }> = [
+  { name: 'EFAA', file: 'efaa_logo-with-descriptor-e1585817250371_png.webp', plate: 'light' },
+  { name: 'ProAgent', file: 'ProAgent-wit.png', plate: 'dark' },
+  { name: 'Voetbaltalent Academy Limburg', file: 'talent.png', plate: 'light' },
+  { name: 'Vlieservice', file: 'vlieservice_logo.png', plate: 'dark' },
 ];
 
 // Small uppercase monospace label that sits above a heading.
@@ -179,6 +169,7 @@ function MobileRow({ title, children }: { title: string; children: ReactNode }) 
 // app, and the address written out so it can be copied if no email app is
 // set up. `onDark` is for the phone layout, where it sits on the dark photo.
 function ContactBlock({ onDark = false }: { onDark?: boolean }) {
+  const { t } = useT();
   const textColor = onDark ? 'whiteAlpha.800' : 'fg.muted';
   return (
     <VStack
@@ -186,9 +177,9 @@ function ContactBlock({ onDark = false }: { onDark?: boolean }) {
       align={{ base: 'flex-start', md: 'center' }}
       textAlign={{ base: 'left', md: 'center' }}
     >
-      <Text color={textColor}>Questions before you register? Send us an email.</Text>
+      <Text color={textColor}>{t('home.contactText')}</Text>
       <Button as="a" href={`mailto:${CONTACT_EMAIL}`} borderRadius="full" px={8}>
-        Email us
+        {t('home.emailUs')}
       </Button>
       <Text fontFamily="mono" fontSize="xs" color={textColor}>
         {CONTACT_EMAIL}
@@ -197,7 +188,53 @@ function ContactBlock({ onDark = false }: { onDark?: boolean }) {
   );
 }
 
+// The row of partner logos. It is told which logos failed to load (a file that
+// is not there yet) so the parent can leave them out.
+function PartnerLogos({
+  partners,
+  onFail,
+}: {
+  partners: typeof PARTNERS;
+  onFail: (file: string) => void;
+}) {
+  return (
+    <Flex wrap="wrap" gap={5} align="center" justify={{ base: 'flex-start', md: 'center' }}>
+      {partners.map((p) => (
+        <Flex
+          key={p.file}
+          bg={p.plate === 'dark' ? '#111311' : 'white'}
+          // A dark tile on the dark band needs a faint edge to stay visible.
+          border="1px solid"
+          borderColor={p.plate === 'dark' ? 'whiteAlpha.300' : 'transparent'}
+          borderRadius="lg"
+          px={5}
+          py={3}
+          h={{ base: '76px', md: '96px' }}
+          align="center"
+          justify="center"
+        >
+          <Image
+            src={`/images/partners/${p.file}`}
+            alt={p.name}
+            maxH={{ base: '52px', md: '68px' }}
+            maxW={{ base: '170px', md: '220px' }}
+            objectFit="contain"
+            onError={() => onFail(p.file)}
+          />
+        </Flex>
+      ))}
+    </Flex>
+  );
+}
+
 export default function HomePage() {
+  const { t } = useT();
+  // Logos whose file could not be loaded; they are not shown.
+  const [failedLogos, setFailedLogos] = useState<string[]>([]);
+  const partners = PARTNERS.filter((p) => !failedLogos.includes(p.file));
+  const onLogoFail = (file: string) =>
+    setFailedLogos((list) => (list.includes(file) ? list : [...list, file]));
+
   return (
     <Box>
       {/* Dramatic hero: full-width photo with oversized type layered over it.
@@ -252,7 +289,7 @@ export default function HomePage() {
             lineHeight="0.92"
             maxW={{ base: '100%', md: '70%' }}
           >
-            Where football talent gets seen.
+            {t('home.heroTitle')}
           </Heading>
 
           <Flex
@@ -271,7 +308,7 @@ export default function HomePage() {
               order={{ base: 2, md: 1 }}
               display={{ base: 'none', md: 'block' }}
             >
-              A space for players to be seen, reviewed and discovered.
+              {t('home.tagline')}
             </Text>
 
             <Box
@@ -287,11 +324,10 @@ export default function HomePage() {
                 color="mint.200"
                 mb={3}
               >
-                Players aged 18 and over
+                {t('home.ageLabel')}
               </Text>
               <Text fontSize={{ base: 'sm', md: 'lg' }} color="whiteAlpha.900" mb={{ base: 3, md: 6 }}>
-                Create your player profile, get reviewed by our team, and be
-                found by clubs and scouts.
+                {t('home.intro')}
               </Text>
               <HStack spacing={3} wrap="wrap">
                 <Button
@@ -308,7 +344,7 @@ export default function HomePage() {
                   letterSpacing="wider"
                   _hover={{ bg: 'emerald.600' }}
                 >
-                  Register as a player →
+                  {t('home.ctaRegister')}
                 </Button>
                 <Button
                   as={RouterLink}
@@ -324,7 +360,7 @@ export default function HomePage() {
                   letterSpacing="wider"
                   _hover={{ bg: 'whiteAlpha.300' }}
                 >
-                  Log in
+                  {t('home.ctaLogin')}
                 </Button>
               </HStack>
             </Box>
@@ -343,35 +379,40 @@ export default function HomePage() {
             px={4}
             sx={{ backdropFilter: 'blur(6px)' }}
           >
-            <MobileRow title="How it works">
+            <MobileRow title={t('home.howItWorks')}>
               <VStack spacing={4} align="stretch">
                 {STEPS.map((s) => (
                   <Box key={s.n}>
                     <Text fontWeight="bold" color="mint.200">
-                      {s.n} · {s.title}
+                      {s.n} · {t(s.title)}
                     </Text>
                     <Text fontSize="sm" color="whiteAlpha.800">
-                      {s.body}
+                      {t(s.body)}
                     </Text>
                   </Box>
                 ))}
               </VStack>
             </MobileRow>
-            <MobileRow title="What we do">
+            <MobileRow title={t('home.whatWeDo')}>
               <VStack spacing={4} align="stretch">
                 {SERVICES.map((s) => (
                   <Box key={s.title}>
                     <Text fontWeight="bold" color="mint.200">
-                      {s.title}
+                      {t(s.title)}
                     </Text>
                     <Text fontSize="sm" color="whiteAlpha.800">
-                      {s.body}
+                      {t(s.body)}
                     </Text>
                   </Box>
                 ))}
               </VStack>
             </MobileRow>
-            <MobileRow title="Contact">
+            {partners.length > 0 && (
+              <MobileRow title={t('home.partners')}>
+                <PartnerLogos partners={partners} onFail={onLogoFail} />
+              </MobileRow>
+            )}
+            <MobileRow title={t('home.contact')}>
               <ContactBlock onDark />
             </MobileRow>
           </Accordion>
@@ -391,7 +432,7 @@ export default function HomePage() {
               {CONTACT_EMAIL}
             </Link>
             <Link as={RouterLink} to="/privacy" color="mint.200" flexShrink={0}>
-              Privacy
+              {t('home.privacyShort')}
             </Link>
             <Text flexShrink={0}>&copy; {new Date().getFullYear()}</Text>
           </Flex>
@@ -402,7 +443,7 @@ export default function HomePage() {
       <Box bg="bg.page" py={{ base: 14, md: 20 }} display={{ base: 'none', md: 'block' }}>
         <Container maxW="1000px">
           <Box textAlign="center" mb={{ base: 10, md: 14 }}>
-            <Eyebrow>How it works</Eyebrow>
+            <Eyebrow>{t('home.howItWorks')}</Eyebrow>
             <Heading
               as="h2"
               fontSize={{ base: '3xl', md: '5xl' }}
@@ -412,12 +453,12 @@ export default function HomePage() {
               maxW="720px"
               mx="auto"
             >
-              A profile that does the talking for you
+              {t('home.howTitle')}
             </Heading>
           </Box>
           <SimpleGrid columns={{ base: 1, md: 3 }} spacing={10}>
             {STEPS.map((s) => (
-              <Step key={s.n} n={s.n} title={s.title} body={s.body} />
+              <Step key={s.n} n={s.n} title={t(s.title)} body={t(s.body)} />
             ))}
           </SimpleGrid>
         </Container>
@@ -427,23 +468,37 @@ export default function HomePage() {
       <Box bg="bg.alt" py={{ base: 12, md: 20 }} display={{ base: 'none', md: 'block' }}>
         <Container maxW="1100px">
           <Box mb={10}>
-            <Eyebrow>What we do</Eyebrow>
+            <Eyebrow>{t('home.whatWeDo')}</Eyebrow>
             <Heading
               as="h2"
               fontSize={{ md: '4xl' }}
               textTransform="uppercase"
               color="accent"
             >
-              Support at every step
+              {t('home.servicesTitle')}
             </Heading>
           </Box>
           <SimpleGrid columns={{ base: 1, sm: 2, md: 3 }} spacing={6}>
             {SERVICES.map((s) => (
-              <ServiceCard key={s.title} image={s.image} title={s.title} body={s.body} />
+              <ServiceCard key={s.title} image={s.image} title={t(s.title)} body={t(s.body)} />
             ))}
           </SimpleGrid>
         </Container>
       </Box>
+
+      {/* Partner logos. A dark band in light and dark mode alike, so the white
+          ProAgent logo always shows. Hidden on phones (they get a row in the
+          list under the hero) and when no logo file could be loaded. */}
+      {partners.length > 0 && (
+        <Box bg="ink.500" py={{ base: 10, md: 14 }} display={{ base: 'none', md: 'block' }}>
+          <Container maxW="1000px">
+            <Box textAlign="center" mb={8}>
+              <Eyebrow color="mint.200">{t('home.partners')}</Eyebrow>
+            </Box>
+            <PartnerLogos partners={partners} onFail={onLogoFail} />
+          </Container>
+        </Box>
+      )}
 
       {/* Big closing call-to-action. Same in both modes (it's a brand band). */}
       <Box
@@ -461,10 +516,10 @@ export default function HomePage() {
           color="mint.200"
           mb={3}
         >
-          Ready for your next step?
+          {t('home.ctaTitle')}
         </Heading>
         <Text mb={7} color="whiteAlpha.900">
-          Registration takes a few minutes and it's free.
+          {t('home.ctaBody')}
         </Text>
         <Button
           as={RouterLink}
@@ -480,21 +535,21 @@ export default function HomePage() {
           letterSpacing="wider"
           _hover={{ bg: 'mint.100' }}
         >
-          Get started →
+          {t('home.ctaButton')}
         </Button>
       </Box>
 
       <Box bg="bg.page" py={{ base: 12, md: 20 }} display={{ base: 'none', md: 'block' }}>
         <Container maxW="900px">
           <Box textAlign="center" mb={8}>
-            <Eyebrow>Get in touch</Eyebrow>
+            <Eyebrow>{t('home.getInTouch')}</Eyebrow>
             <Heading
               as="h2"
               fontSize={{ base: '3xl', md: '4xl' }}
               textTransform="uppercase"
               color="accent"
             >
-              Contact
+              {t('home.contact')}
             </Heading>
           </Box>
           <ContactBlock />
@@ -532,7 +587,7 @@ export default function HomePage() {
           display="block"
           mb={2}
         >
-          Privacy policy
+          {t('home.privacyFooter')}
         </Link>
         <Text fontFamily="mono" fontSize="xs" color="gray.400">
           &copy; {new Date().getFullYear()} {AGENCY_NAME}

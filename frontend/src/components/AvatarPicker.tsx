@@ -11,6 +11,7 @@ import {
   VStack,
 } from '@chakra-ui/react';
 import { resizeImageToDataUrl } from '../lib/avatar';
+import { translateError, useT } from '../i18n';
 
 // "Choose photo" button + preview, used on the registration form and in
 // My Profile -> Edit. The picked image is shrunk in the browser to a small
@@ -26,6 +27,7 @@ export default function AvatarPicker({
   onChange: (dataUrl: string) => void;
 }) {
   const [error, setError] = useState('');
+  const { t } = useT();
 
   const onPick = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -35,35 +37,35 @@ export default function AvatarPicker({
     try {
       onChange(await resizeImageToDataUrl(file));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not use that image');
+      setError(translateError(err, t));
     }
   };
 
   return (
     <FormControl isInvalid={!!error}>
-      <FormLabel>Profile photo (optional)</FormLabel>
+      <FormLabel>{t('avatar.label')}</FormLabel>
       <HStack spacing={4}>
         <Avatar size="xl" name={name} src={value || undefined} />
         <VStack align="flex-start" spacing={2}>
           <Button as="label" htmlFor="avatar-upload" variant="outline" cursor="pointer">
-            {value ? 'Change photo' : 'Choose photo'}
+            {value ? t('avatar.change') : t('avatar.choose')}
           </Button>
           <Input
             id="avatar-upload"
             type="file"
             accept="image/*"
             display="none"
-            aria-label="Upload photo"
+            aria-label={t('avatar.aria')}
             onChange={onPick}
           />
           {value && (
             <Button size="sm" variant="ghost" onClick={() => onChange('')}>
-              Remove photo
+              {t('avatar.remove')}
             </Button>
           )}
         </VStack>
       </HStack>
-      <FormHelperText>Any photo works. It is shrunk to a small square on your device.</FormHelperText>
+      <FormHelperText>{t('avatar.help')}</FormHelperText>
       <FormErrorMessage>{error}</FormErrorMessage>
     </FormControl>
   );

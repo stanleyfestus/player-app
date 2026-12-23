@@ -18,6 +18,7 @@ import {
   PRIVACY_IS_DRAFT,
   PRIVACY_LAST_UPDATED,
 } from '../config/site';
+import { useT, type Lang, type TKey } from '../i18n';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -32,165 +33,103 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+// "2026-12-22" -> "22 December 2026" / "22 december 2026".
+function longDate(lang: Lang, iso: string) {
+  return new Date(`${iso}T12:00:00`).toLocaleDateString(lang === 'nl' ? 'nl-NL' : 'en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+}
+
 // The privacy policy. The text below is written from what this app really
 // does (its database fields, its hosting, what it stores in the browser).
 // If the app changes, for example a new field or a new service, update the
-// matching section here too.
+// matching section here too, in BOTH languages (i18n/en.ts and i18n/nl.ts).
 export default function PrivacyPage() {
+  const { t, tn, lang } = useT();
+
+  // Paragraphs and list items are looked up by key ("privacy.s3.li2" ...).
+  const p = (key: TKey) => <Text>{t(key)}</Text>;
+  const items = (...keys: TKey[]) => (
+    <UnorderedList spacing={1} pl={2}>
+      {keys.map((key) => (
+        <ListItem key={key}>{t(key)}</ListItem>
+      ))}
+    </UnorderedList>
+  );
+  const emailLink = (
+    <Link href={`mailto:${CONTACT_EMAIL}`} color="accent">
+      {CONTACT_EMAIL}
+    </Link>
+  );
+
   return (
     <Box>
       <Heading as="h1" size="xl" mb={2}>
-        Privacy policy
+        {t('privacy.title')}
       </Heading>
       <Text color="fg.muted" mb={6}>
-        Last updated: {PRIVACY_LAST_UPDATED}
+        {t('privacy.updated', { date: longDate(lang, PRIVACY_LAST_UPDATED) })}
       </Text>
 
       {PRIVACY_IS_DRAFT && (
         <Alert status="warning" borderRadius="md" mb={6}>
           <AlertIcon />
-          <AlertDescription>
-            Draft: this text has not yet been reviewed by a legal professional.
-          </AlertDescription>
+          <AlertDescription>{t('privacy.draft')}</AlertDescription>
         </Alert>
       )}
 
       <VStack align="stretch" spacing={8}>
-        <Section title="1. Who we are">
-          <Text>
-            {AGENCY_NAME} ("we", "us") runs this website and the player
-            platform on it. We decide why and how your personal data is used,
-            which makes us the "controller" under the General Data Protection
-            Regulation (GDPR).
-          </Text>
+        <Section title={t('privacy.s1.title')}>
+          <Text>{t('privacy.s1.p1', { agency: AGENCY_NAME })}</Text>
           {AGENCY_LEGAL_DETAILS && <Text>{AGENCY_LEGAL_DETAILS}</Text>}
-          <Text>
-            For any question about your data, write to{' '}
-            <Link href={`mailto:${CONTACT_EMAIL}`} color="accent">
-              {CONTACT_EMAIL}
-            </Link>
-            .
-          </Text>
+          <Text>{tn('privacy.s1.p2', { email: emailLink })}</Text>
         </Section>
 
-        <Section title="2. What data we collect">
-          <Text>When you register and build your profile, we store:</Text>
-          <UnorderedList spacing={1} pl={2}>
-            <ListItem>Account details: your email address and your password. The password is stored only in scrambled (hashed) form; we cannot read it.</ListItem>
-            <ListItem>Personal details: full name, date of birth, nationality, and an optional phone number and profile photo.</ListItem>
-            <ListItem>Football details: positions, preferred foot, current and previous clubs, career statistics, height and weight, a short bio, links to your highlight videos and social media, and whether you are available for transfer.</ListItem>
-            <ListItem>Administrative details: when you confirmed that you are 18 or older, the review status of your profile (pending, approved or rejected), and when the profile was created and last changed.</ListItem>
-          </UnorderedList>
-          <Text>
-            Most of this you enter yourself. Only the registration fields are
-            required; the rest is optional and you choose what to add.
-          </Text>
-          <Text>
-            Like most websites, our servers keep technical logs of requests
-            (for example the time and your IP address) to keep the service
-            secure and to find faults. We use your IP address briefly to
-            limit repeated login attempts.
-          </Text>
+        <Section title={t('privacy.s2.title')}>
+          {p('privacy.s2.intro')}
+          {items('privacy.s2.li1', 'privacy.s2.li2', 'privacy.s2.li3', 'privacy.s2.li4')}
+          {p('privacy.s2.p1')}
+          {p('privacy.s2.p2')}
         </Section>
 
-        <Section title="3. Why we use your data, and on what basis">
-          <UnorderedList spacing={1} pl={2}>
-            <ListItem>To create your account, review your profile and let you manage it. Basis: taking the steps you ask for before and when providing our service (GDPR Art. 6(1)(b)).</ListItem>
-            <ListItem>To present approved player profiles to football clubs, scouts and similar organisations as part of our agency services. Basis: our service to you, and where required your consent (Art. 6(1)(a)), which you can withdraw at any time.</ListItem>
-            <ListItem>To keep the platform secure and prevent misuse, including the age check. Basis: our legitimate interest in a safe service (Art. 6(1)(f)).</ListItem>
-          </UnorderedList>
-          <Text>We do not sell your data, and we do not use it for advertising.</Text>
+        <Section title={t('privacy.s3.title')}>
+          {items('privacy.s3.li1', 'privacy.s3.li2', 'privacy.s3.li3')}
+          {p('privacy.s3.p1')}
         </Section>
 
-        <Section title="4. Who can see your data">
-          <UnorderedList spacing={1} pl={2}>
-            <ListItem>Our own team: administrators can see your full profile in order to review and manage it. Other players cannot see your profile.</ListItem>
-            <ListItem>Football clubs, scouts and similar organisations: only for profiles we have approved, and only as part of our services to you.</ListItem>
-            <ListItem>Our service providers ("processors"): the company that hosts the platform and its database. They may process data only on our instructions.</ListItem>
-          </UnorderedList>
+        <Section title={t('privacy.s4.title')}>
+          {items('privacy.s4.li1', 'privacy.s4.li2', 'privacy.s4.li3')}
         </Section>
 
-        <Section title="5. Age limit">
-          <Text>
-            The platform is only for people aged 18 or older. We check the
-            date of birth you enter and you must confirm your age when you
-            register. If we find that someone under 18 has registered, we
-            delete the profile.
-          </Text>
+        <Section title={t('privacy.s5.title')}>{p('privacy.s5.p1')}</Section>
+
+        <Section title={t('privacy.s6.title')}>{p('privacy.s6.p1')}</Section>
+
+        <Section title={t('privacy.s7.title')}>
+          {p('privacy.s7.p1')}
+          {p('privacy.s7.p2')}
         </Section>
 
-        <Section title="6. Where your data is stored">
-          <Text>
-            Your data is stored on servers in the European Union (the
-            Netherlands). Our hosting provider is a company that may be
-            based outside the EU. Where data could be transferred outside the
-            European Economic Area, we rely on safeguards required by the
-            GDPR, such as the European Commission's standard contractual
-            clauses.
-          </Text>
+        <Section title={t('privacy.s8.title')}>
+          {p('privacy.s8.intro')}
+          {items(
+            'privacy.s8.li1',
+            'privacy.s8.li2',
+            'privacy.s8.li3',
+            'privacy.s8.li4',
+            'privacy.s8.li5',
+            'privacy.s8.li6',
+          )}
+          <Text>{tn('privacy.s8.p1', { email: emailLink })}</Text>
         </Section>
 
-        <Section title="7. How long we keep your data">
-          <Text>
-            We keep your profile for as long as your account exists. You can
-            delete your account yourself at any time from the My Profile page:
-            this erases your profile and your data from our database.
-          </Text>
-          <Text>
-            Our hosting provider keeps backup copies of the database for a
-            limited time, up to about three months. A deleted profile can
-            therefore remain in those backups until they expire. Backups are
-            used only to restore the service after a failure.
-          </Text>
-        </Section>
+        <Section title={t('privacy.s9.title')}>{p('privacy.s9.p1')}</Section>
 
-        <Section title="8. Your rights">
-          <Text>Under the GDPR you have the right to:</Text>
-          <UnorderedList spacing={1} pl={2}>
-            <ListItem>access the data we hold about you;</ListItem>
-            <ListItem>correct it (you can edit most of it yourself on the My Profile page);</ListItem>
-            <ListItem>have it erased (use "Delete my profile" on the My Profile page);</ListItem>
-            <ListItem>restrict or object to some uses of it;</ListItem>
-            <ListItem>receive your data in a portable format;</ListItem>
-            <ListItem>withdraw consent at any time, where we rely on consent.</ListItem>
-          </UnorderedList>
-          <Text>
-            To use a right that the website does not offer directly, write to{' '}
-            <Link href={`mailto:${CONTACT_EMAIL}`} color="accent">
-              {CONTACT_EMAIL}
-            </Link>
-            . We aim to answer within one month. You also have the right to
-            complain to your national data protection authority, for example
-            the Autoriteit Persoonsgegevens in the Netherlands.
-          </Text>
-        </Section>
+        <Section title={t('privacy.s10.title')}>{p('privacy.s10.p1')}</Section>
 
-        <Section title="9. Security">
-          <Text>
-            Passwords are stored hashed. Connections to the site are
-            encrypted. Access to profiles is limited to our administrators,
-            and repeated login attempts are blocked. No system is perfectly
-            secure, but we take reasonable measures to protect your data.
-          </Text>
-        </Section>
-
-        <Section title="10. Cookies and browser storage">
-          <Text>
-            We do not use advertising or tracking cookies, and we do not use
-            analytics. When you log in, your browser stores a login token and
-            your email address so that you stay logged in, and it stores your
-            choice of light or dark display. These are needed for the site to
-            work as you expect, and they are removed when you log out (the
-            display choice stays).
-          </Text>
-        </Section>
-
-        <Section title="11. Changes to this policy">
-          <Text>
-            If we change this policy, we will update the date at the top of
-            this page.
-          </Text>
-        </Section>
+        <Section title={t('privacy.s11.title')}>{p('privacy.s11.p1')}</Section>
       </VStack>
     </Box>
   );

@@ -6,6 +6,7 @@ import {
   InputRightElement,
   type InputProps,
 } from '@chakra-ui/react';
+import { useT } from '../i18n';
 
 // A password box with a Show / Hide button on its right edge. Use it
 // anywhere a password is typed. It takes the same props as Chakra's Input
@@ -13,6 +14,7 @@ import {
 // FormControl, which supplies the label and the error message.
 export default function PasswordInput(props: InputProps) {
   const [show, setShow] = useState(false);
+  const { t } = useT();
 
   return (
     <InputGroup>
@@ -26,10 +28,10 @@ export default function PasswordInput(props: InputProps) {
           size="sm"
           variant="ghost"
           onClick={() => setShow((s) => !s)}
-          aria-label={show ? 'Hide password' : 'Show password'}
+          aria-label={show ? t('common.hidePassword') : t('common.showPassword')}
           aria-pressed={show}
         >
-          {show ? 'Hide' : 'Show'}
+          {show ? t('common.hide') : t('common.show')}
         </Button>
       </InputRightElement>
     </InputGroup>

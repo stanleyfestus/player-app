@@ -5,15 +5,18 @@ import { api } from '../api';
 import PlayerProfileView from '../components/PlayerProfileView';
 import EditProfileForm from '../components/EditProfileForm';
 import DeleteAccountDialog from '../components/DeleteAccountDialog';
+import { useT, type TKey } from '../i18n';
 
-const statusMessage: Record<string, string> = {
-  PENDING: 'Your profile is still waiting for review.',
-  APPROVED: 'Your profile is approved.',
-  REJECTED: 'Your profile was not approved.',
+// Which sentence to show for each review status.
+const STATUS_KEYS: Record<string, TKey> = {
+  PENDING: 'profile.status.PENDING',
+  APPROVED: 'profile.status.APPROVED',
+  REJECTED: 'profile.status.REJECTED',
 };
 
 export default function MyProfilePage() {
   const [editing, setEditing] = useState(false);
+  const { t } = useT();
 
   // useQuery replaces the old useState+useEffect+loading dance: give it a
   // cache key ('my-profile') and a function that fetches the data, and it
@@ -24,25 +27,25 @@ export default function MyProfilePage() {
     queryFn: api.getMyProfile,
   });
 
-  if (isLoading) return <p>Loading your profile…</p>;
-  if (isError || !player) return <p>Could not load your profile.</p>;
+  if (isLoading) return <p>{t('profile.loading')}</p>;
+  if (isError || !player) return <p>{t('profile.loadError')}</p>;
 
   return (
     <Box>
       <Flex justify="space-between" align="center" mb={2} wrap="wrap" gap={3}>
         <Heading as="h1" size="lg">
-          {editing ? 'Edit profile' : 'My Profile'}
+          {editing ? t('profile.editTitle') : t('profile.title')}
         </Heading>
         {!editing && (
           <HStack spacing={3} wrap="wrap">
-            <Button onClick={() => setEditing(true)}>Edit profile</Button>
+            <Button onClick={() => setEditing(true)}>{t('profile.edit')}</Button>
             <DeleteAccountDialog />
           </HStack>
         )}
       </Flex>
       {!editing && (
         <Text mb={5} color="fg.muted">
-          {statusMessage[player.status] ?? ''}
+          {player.status in STATUS_KEYS ? t(STATUS_KEYS[player.status]) : ''}
         </Text>
       )}
       <Box

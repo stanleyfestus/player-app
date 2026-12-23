@@ -12,6 +12,7 @@ import {
 } from '@chakra-ui/react';
 import type { Player } from '../types';
 import { ageFrom } from '../lib/player';
+import { formatDate, labelFor, positionLabel, useT } from '../i18n';
 
 // Every key the view below knows how to lay out. Anything ELSE that shows up
 // on a player object (a field the backend adds later) is not lost: it's
@@ -61,14 +62,6 @@ function formatValue(value: unknown): string {
   return String(value);
 }
 
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
-}
-
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <Box>
@@ -95,6 +88,7 @@ function Field({ label, value }: { label: string; value: ReactNode }) {
 // player) and by a player's own My Profile page. Optional fields only
 // render when the player has filled them in.
 export default function PlayerProfileView({ player }: { player: Player }) {
+  const { t, lang } = useT();
   const extras = Object.entries(player).filter(([key]) => !KNOWN_KEYS.has(key));
   const links = Object.entries(player.socialLinks ?? {}).filter(([, url]) => !!url);
   // Every player has stats; players who haven't entered any show zeros.
@@ -108,39 +102,49 @@ export default function PlayerProfileView({ player }: { player: Player }) {
         <Heading as="h3" size="md">
           {player.fullName}{' '}
           <Badge colorScheme={STATUS_COLOR[player.status] ?? 'gray'} verticalAlign="middle">
-            {player.status}
+            {labelFor(t, 'status', player.status)}
           </Badge>
           {player.isAvailableForTransfer && (
             <Badge colorScheme="blue" ml={2} verticalAlign="middle">
-              Available for transfer
+              {t('pv.available')}
             </Badge>
           )}
         </Heading>
         <Text color="fg.muted">
-          {player.positions.join(', ')} · {ageFrom(player.dateOfBirth)} yrs ·{' '}
+          {player.positions.map((p) => positionLabel(t, p)).join(', ')} ·{' '}
+          {t('pv.yrs', { age: ageFrom(player.dateOfBirth) })} ·{' '}
           {player.nationality}
         </Text>
         </Box>
       </Flex>
 
-      <Section title="Player details">
+      <Section title={t('pv.details')}>
         <SimpleGrid columns={{ base: 2, md: 4 }} spacing={3}>
-          <Field label="Date of birth" value={formatDate(player.dateOfBirth)} />
-          <Field label="Preferred foot" value={player.preferredFoot.toLowerCase()} />
-          <Field label="Height" value={player.height ? `${player.height} cm` : '—'} />
-          <Field label="Weight" value={player.weight ? `${player.weight} kg` : '—'} />
+          <Field label={t('pv.dob')} value={formatDate(lang, player.dateOfBirth)} />
+          <Field
+            label={t('pv.foot')}
+            value={labelFor(t, 'foot', player.preferredFoot).toLowerCase()}
+          />
+          <Field label={t('pv.height')} value={player.height ? `${player.height} cm` : '—'} />
+          <Field label={t('pv.weight')} value={player.weight ? `${player.weight} kg` : '—'} />
         </SimpleGrid>
       </Section>
 
-      <Section title="Club">
+      <Section title={t('pv.club')}>
         <Text>
-          <strong>{player.currentClub.name}</strong>
+          <strong>
+            {player.currentClub.name === 'Without a club'
+              ? t('club.none')
+              : player.currentClub.name}
+          </strong>
           {[player.currentClub.league, player.currentClub.country]
             .filter(Boolean)
             .join(', ') && (
             <> — {[player.currentClub.league, player.currentClub.country].filter(Boolean).join(', ')}</>
           )}
-          {player.currentClub.since && <> (since {player.currentClub.since})</>}
+          {player.currentClub.since && (
+            <> {t('pv.since', { since: player.currentClub.since })}</>
+          )}
         </Text>
         {player.previousClubs && player.previousClubs.length > 0 && (
           <VStack align="stretch" spacing={0} mt={2}>
@@ -153,27 +157,27 @@ export default function PlayerProfileView({ player }: { player: Player }) {
         )}
       </Section>
 
-      <Section title="Career stats">
+      <Section title={t('pv.stats')}>
         <SimpleGrid columns={3} spacing={3}>
-          <Field label="Appearances" value={stats.appearances} />
-          <Field label="Goals" value={stats.goals} />
-          <Field label="Assists" value={stats.assists} />
+          <Field label={t('pv.appearances')} value={stats.appearances} />
+          <Field label={t('pv.goals')} value={stats.goals} />
+          <Field label={t('pv.assists')} value={stats.assists} />
         </SimpleGrid>
       </Section>
 
       {player.bio && (
-        <Section title="About">
+        <Section title={t('pv.about')}>
           <Text>{player.bio}</Text>
         </Section>
       )}
 
       {/* Videos are optional, so the section only appears when there are some. */}
       {player.videos.length > 0 && (
-        <Section title="Videos">
+        <Section title={t('pv.videos')}>
           <VStack align="stretch" spacing={1}>
             {player.videos.map((v, i) => (
               <Link key={v.url} href={v.url} isExternal color="accent">
-                {v.title || `Highlight video ${i + 1}`}
+                {v.title || t('pv.videoN', { n: i + 1 })}
               </Link>
             ))}
           </VStack>
@@ -181,7 +185,7 @@ export default function PlayerProfileView({ player }: { player: Player }) {
       )}
 
       {links.length > 0 && (
-        <Section title="Links">
+        <Section title={t('pv.links')}>
           <VStack align="stretch" spacing={1}>
             {links.map(([name, url]) => (
               <Link key={name} href={url} isExternal color="accent">
@@ -192,15 +196,15 @@ export default function PlayerProfileView({ player }: { player: Player }) {
         </Section>
       )}
 
-      <Section title="Contact">
+      <Section title={t('pv.contact')}>
         <SimpleGrid columns={{ base: 1, md: 2 }} spacing={3}>
-          <Field label="Email" value={player.email} />
-          <Field label="Phone" value={player.phone || '—'} />
+          <Field label={t('common.email')} value={player.email} />
+          <Field label={t('pv.phone')} value={player.phone || '—'} />
         </SimpleGrid>
       </Section>
 
       {extras.length > 0 && (
-        <Section title="Other information">
+        <Section title={t('pv.other')}>
           <SimpleGrid columns={{ base: 1, md: 2 }} spacing={3}>
             {extras.map(([key, value]) => (
               <Field key={key} label={humanize(key)} value={formatValue(value)} />
@@ -210,7 +214,7 @@ export default function PlayerProfileView({ player }: { player: Player }) {
       )}
 
       <Text fontSize="xs" color="fg.muted">
-        Registered {formatDate(player.createdAt)}
+        {t('pv.registered', { date: formatDate(lang, player.createdAt) })}
       </Text>
     </VStack>
   );

@@ -13,6 +13,7 @@ import {
 } from '@chakra-ui/react';
 import PasswordInput from './PasswordInput';
 import { useAuthStore } from '../store/authStore';
+import { translateError, useT } from '../i18n';
 
 // The one login form used by both the player and the admin login pages. The
 // page only says what happens on submit (call its own API, then redirect);
@@ -27,6 +28,7 @@ export default function LoginForm({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const { t } = useT();
   // Set when the server rejected an old login; tells the user why they are
   // looking at the login page again.
   const sessionExpired = useAuthStore((s) => s.sessionExpired);
@@ -37,7 +39,7 @@ export default function LoginForm({
     try {
       await submit(email, password);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Login failed');
+      setError(err instanceof Error ? translateError(err, t) : t('login.failed'));
     }
   };
 
@@ -61,11 +63,11 @@ export default function LoginForm({
         {sessionExpired && (
           <Alert status="info" borderRadius="md">
             <AlertIcon />
-            Your session has expired. Please log in again.
+            {t('error.sessionExpired')}
           </Alert>
         )}
         <FormControl isRequired>
-          <FormLabel>Email</FormLabel>
+          <FormLabel>{t('common.email')}</FormLabel>
           <Input
             type="email"
             autoComplete="username"
@@ -74,7 +76,7 @@ export default function LoginForm({
           />
         </FormControl>
         <FormControl isRequired>
-          <FormLabel>Password</FormLabel>
+          <FormLabel>{t('common.password')}</FormLabel>
           <PasswordInput
             autoComplete="current-password"
             value={password}
@@ -86,7 +88,7 @@ export default function LoginForm({
             {error}
           </Text>
         )}
-        <Button type="submit">Log in</Button>
+        <Button type="submit">{t('login.submit')}</Button>
       </VStack>
     </Box>
   );

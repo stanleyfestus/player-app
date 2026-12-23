@@ -19,6 +19,7 @@ import {
 import { api } from '../api';
 import { useAuthStore } from '../store/authStore';
 import PasswordInput from './PasswordInput';
+import { translateError, useT } from '../i18n';
 
 // The "Delete my profile" button on My Profile (next to "Edit profile"):
 // lets a player permanently delete their own account. They must type their password again, so someone who finds a
@@ -33,6 +34,7 @@ export default function DeleteAccountDialog() {
   const toast = useToast();
   const queryClient = useQueryClient();
   const logout = useAuthStore((s) => s.logout);
+  const { t } = useT();
 
   const mutation = useMutation({
     mutationFn: () => api.deleteMyAccount(password),
@@ -45,8 +47,8 @@ export default function DeleteAccountDialog() {
       logout();
       queryClient.clear();
       toast({
-        title: 'Your profile was deleted',
-        description: 'Your account and its data have been removed.',
+        title: t('del.toastTitle'),
+        description: t('del.toastBody'),
         status: 'success',
         duration: 8000,
         isClosable: true,
@@ -70,7 +72,7 @@ export default function DeleteAccountDialog() {
       {/* Deliberately just a button, the same size as "Edit profile". All the
           warning text is inside the dialog, where it matters. */}
       <Button colorScheme="red" variant="outline" onClick={onOpen}>
-        Delete my profile
+        {t('del.button')}
       </Button>
 
       <AlertDialog
@@ -81,14 +83,13 @@ export default function DeleteAccountDialog() {
       >
         <AlertDialogOverlay>
           <AlertDialogContent as="form" onSubmit={handleSubmit} mx={4}>
-            <AlertDialogHeader>Delete your profile?</AlertDialogHeader>
+            <AlertDialogHeader>{t('del.header')}</AlertDialogHeader>
             <AlertDialogBody>
               <Text mb={4}>
-                This permanently removes your profile and all your data, and it
-                cannot be undone. Enter your password to confirm it is you.
+                {t('del.body')}
               </Text>
               <FormControl isInvalid={mutation.isError}>
-                <FormLabel>Password</FormLabel>
+                <FormLabel>{t('common.password')}</FormLabel>
                 <PasswordInput
                   autoComplete="current-password"
                   value={password}
@@ -97,15 +98,15 @@ export default function DeleteAccountDialog() {
                 {mutation.isError && (
                   <FormErrorMessage>
                     {mutation.error instanceof Error
-                      ? mutation.error.message
-                      : 'Could not delete your profile.'}
+                      ? translateError(mutation.error, t)
+                      : t('del.error')}
                   </FormErrorMessage>
                 )}
               </FormControl>
             </AlertDialogBody>
             <AlertDialogFooter gap={3}>
               <Button ref={cancelRef} variant="ghost" onClick={handleClose}>
-                Cancel
+                {t('common.cancel')}
               </Button>
               <Button
                 type="submit"
@@ -113,7 +114,7 @@ export default function DeleteAccountDialog() {
                 isDisabled={!password}
                 isLoading={mutation.isPending}
               >
-                Delete permanently
+                {t('del.confirm')}
               </Button>
             </AlertDialogFooter>
           </AlertDialogContent>

@@ -1,0 +1,323 @@
+// English text, the source of truth for every key. Dutch lives in nl.ts and
+// has to provide exactly the same keys: if one is missing, the build fails
+// (see the `Record<TKey, string>` type there).
+//
+// Placeholders in {curly braces} are filled in by t() / tn(), e.g.
+// t('reg.stepOf', { step: 1, total: 3, title: 'Account' }).
+//
+// Not translated on purpose: the admin dashboard and directory. Those are
+// only used by the agency's own admins and stay English.
+export const en = {
+  // ---- Navigation ----
+  'nav.register': 'Register as a Player',
+  'nav.playerLogin': 'Player Login',
+  'nav.admin': 'Admin',
+  'nav.profile': 'My Profile',
+  'nav.logout': 'Log out',
+  'nav.home': 'Home',
+  'nav.toLight': 'Switch to light mode',
+  'nav.toDark': 'Switch to dark mode',
+  'nav.menu': 'Toggle menu',
+  'nav.language': 'Language',
+
+  // ---- Used in several places ----
+  'common.show': 'Show',
+  'common.hide': 'Hide',
+  'common.showPassword': 'Show password',
+  'common.hidePassword': 'Hide password',
+  'common.email': 'Email',
+  'common.password': 'Password',
+  'common.back': 'Back',
+  'common.next': 'Next',
+  'common.cancel': 'Cancel',
+  'common.remove': 'Remove',
+  'status.PENDING': 'PENDING',
+  'status.APPROVED': 'APPROVED',
+  'status.REJECTED': 'REJECTED',
+  'foot.LEFT': 'Left',
+  'foot.RIGHT': 'Right',
+  'foot.BOTH': 'Both',
+  'club.none': 'Without a club',
+
+  // ---- Positions (the stored value stays English; only the label changes) ----
+  'pos.Goalkeeper': 'Goalkeeper',
+  'pos.Centre-back': 'Centre-back',
+  'pos.Left-back': 'Left-back',
+  'pos.Right-back': 'Right-back',
+  'pos.Defensive midfielder': 'Defensive midfielder',
+  'pos.Central midfielder': 'Central midfielder',
+  'pos.Attacking midfielder': 'Attacking midfielder',
+  'pos.Left winger': 'Left winger',
+  'pos.Right winger': 'Right winger',
+  'pos.Striker': 'Striker',
+
+  // ---- Messages that come back from the server (see translateError) ----
+  'error.invalidCredentials': 'Invalid credentials',
+  'error.emailExists': 'An account with this email already exists',
+  'error.incorrectPassword': 'Incorrect password',
+  'error.mustBeAdult': 'You must be at least 18 years old to register',
+  'error.tooMany': 'Too many attempts. Please try again in a minute.',
+  'error.sessionExpired': 'Your session has expired. Please log in again.',
+  'error.requestFailed': 'Request failed',
+  'error.generic': 'Something went wrong',
+
+  // ---- Home page ----
+  'home.heroTitle': 'Where football talent gets seen.',
+  'home.tagline': 'A space for players to be seen, reviewed and discovered.',
+  'home.ageLabel': 'Players aged 18 and over',
+  'home.intro':
+    'Create your player profile, get reviewed by our team, and be found by clubs and scouts.',
+  'home.ctaRegister': 'Register as a player →',
+  'home.ctaLogin': 'Log in',
+  'home.howItWorks': 'How it works',
+  'home.whatWeDo': 'What we do',
+  'home.contact': 'Contact',
+  'home.partners': 'Who we work with',
+  'home.step1.title': 'Build your profile',
+  'home.step1.body': 'Add your position, club, bio and a highlight video.',
+  'home.step2.title': 'Get reviewed',
+  'home.step2.body': 'Our team checks every profile before it goes live.',
+  'home.step3.title': 'Get discovered',
+  'home.step3.body': 'Approved players are visible to clubs and scouts.',
+  'home.service1.title': 'Full player support',
+  'home.service1.body': 'Day-to-day mental and sporting support alongside every service.',
+  'home.service2.title': 'Trial placements',
+  'home.service2.body': 'Your profile in front of clubs offering trial spots.',
+  'home.service3.title': 'Match reporting',
+  'home.service3.body': 'Your performances, organized clearly for clubs.',
+  'home.service4.title': 'Contract support',
+  'home.service4.body': 'Presenting you to professional football organizations.',
+  'home.service5.title': 'Career advice',
+  'home.service5.body': 'Know your goal and the steps it takes to get there.',
+  'home.service6.title': 'Enjoy the game',
+  'home.service6.body': 'Enjoy the game and have fun on the pitch.',
+  'home.howTitle': 'A profile that does the talking for you',
+  'home.servicesTitle': 'Support at every step',
+  'home.ctaTitle': 'Ready for your next step?',
+  'home.ctaBody': "Registration takes a few minutes and it's free.",
+  'home.ctaButton': 'Get started →',
+  'home.getInTouch': 'Get in touch',
+  'home.contactText': 'Questions before you register? Send us an email.',
+  'home.emailUs': 'Email us',
+  'home.privacyFooter': 'Privacy policy',
+  'home.privacyShort': 'Privacy',
+
+  // ---- Login ----
+  'login.playerTitle': 'Player Login',
+  'login.adminTitle': 'Admin Login',
+  'login.submit': 'Log in',
+  'login.failed': 'Login failed',
+
+  // ---- Registration ----
+  'reg.title': 'Player Registration',
+  'reg.stepOf': 'Step {step} of {total}: {title}',
+  'reg.step1': 'Account',
+  'reg.step2': 'About you',
+  'reg.step3': 'Football',
+  'reg.fullName': 'Full name',
+  'reg.passwordHelp': 'At least 8 characters',
+  'reg.dob': 'Date of birth',
+  'reg.dobHelp': 'You must be {age} or older',
+  'reg.nationality': 'Nationality',
+  'reg.mainPosition': 'Main position',
+  'reg.choose': 'Choose…',
+  'reg.secondPosition': 'Second position (optional)',
+  'reg.none': 'None',
+  'reg.foot': 'Preferred foot',
+  'reg.club': 'Current club',
+  'reg.noClub': "I don't have a club",
+  'reg.video': 'Highlight video link (optional)',
+  'reg.videoHelp': 'YouTube, Instagram or similar',
+  'reg.confirmAdult': 'I confirm that I am {age} years old or older',
+  'reg.privacy': 'I have read the {link}',
+  'reg.privacyLink': 'privacy policy',
+  'reg.errName': 'Enter your full name',
+  'reg.errEmail': 'Enter a valid email address',
+  'reg.errPassword': 'Use at least 8 characters',
+  'reg.errDob': 'Enter your date of birth',
+  'reg.errAge': 'You must be at least {age} years old to register',
+  'reg.errNationality': 'Enter your nationality',
+  'reg.errPosition': 'Choose your main position',
+  'reg.errFoot': 'Choose your preferred foot',
+  'reg.errClub': 'Enter your club, or tick "I don\'t have a club"',
+  'reg.errLink': 'Enter a link starting with https://',
+  'reg.errConfirmAdult': 'Please confirm that you are {age} or older',
+  'reg.errPrivacy': 'Please confirm that you have read the privacy policy',
+  'reg.submit': 'Submit profile',
+  'reg.submitting': 'Submitting…',
+  'reg.thanks': "Thanks, you're registered!",
+  'reg.pending':
+    'Your profile was submitted and is pending review. You can {link} any time to check its status.',
+  'reg.loginLink': 'log in',
+
+  // ---- Profile photo picker ----
+  'avatar.label': 'Profile photo (optional)',
+  'avatar.choose': 'Choose photo',
+  'avatar.change': 'Change photo',
+  'avatar.remove': 'Remove photo',
+  'avatar.help': 'Any photo works. It is shrunk to a small square on your device.',
+  'avatar.aria': 'Upload photo',
+  'avatar.errType': 'Please choose an image file',
+  'avatar.errRead': 'Could not read that image',
+  'avatar.errProcess': 'Could not process that image',
+  'avatar.errDetailed': 'That image is too detailed, please try a different one',
+
+  // ---- My Profile ----
+  'profile.title': 'My Profile',
+  'profile.editTitle': 'Edit profile',
+  'profile.edit': 'Edit profile',
+  'profile.loading': 'Loading your profile…',
+  'profile.loadError': 'Could not load your profile.',
+  'profile.status.PENDING': 'Your profile is still waiting for review.',
+  'profile.status.APPROVED': 'Your profile is approved.',
+  'profile.status.REJECTED': 'Your profile was not approved.',
+
+  // ---- Profile view ----
+  'pv.available': 'Available for transfer',
+  'pv.yrs': '{age} yrs',
+  'pv.details': 'Player details',
+  'pv.dob': 'Date of birth',
+  'pv.foot': 'Preferred foot',
+  'pv.height': 'Height',
+  'pv.weight': 'Weight',
+  'pv.club': 'Club',
+  'pv.since': '(since {since})',
+  'pv.stats': 'Career stats',
+  'pv.appearances': 'Appearances',
+  'pv.goals': 'Goals',
+  'pv.assists': 'Assists',
+  'pv.about': 'About',
+  'pv.videos': 'Videos',
+  'pv.videoN': 'Highlight video {n}',
+  'pv.links': 'Links',
+  'pv.contact': 'Contact',
+  'pv.phone': 'Phone',
+  'pv.other': 'Other information',
+  'pv.registered': 'Registered {date}',
+
+  // ---- Edit profile ----
+  'edit.basics': 'Basics',
+  'edit.phone': 'Phone (optional)',
+  'edit.playing': 'Playing profile',
+  'edit.height': 'Height (cm)',
+  'edit.weight': 'Weight (kg)',
+  'edit.available': "I'm available for transfer",
+  'edit.currentClub': 'Current club',
+  'edit.club': 'Club',
+  'edit.league': 'League (optional)',
+  'edit.country': 'Country (optional)',
+  'edit.since': 'Since (optional)',
+  'edit.sincePlaceholder': 'e.g. 2023',
+  'edit.prevClubs': 'Previous clubs',
+  'edit.prevName': 'Club',
+  'edit.prevNameAria': 'Previous club {n} name',
+  'edit.prevFrom': 'From (e.g. 2019)',
+  'edit.prevFromAria': 'Previous club {n} from',
+  'edit.prevTo': 'To (e.g. 2022)',
+  'edit.prevToAria': 'Previous club {n} to',
+  'edit.addPrev': 'Add a previous club',
+  'edit.videos': 'Highlight videos (optional)',
+  'edit.videoLink': 'Video {n} link',
+  'edit.videoTitle': 'Video {n} title',
+  'edit.titleOptional': 'Title (optional)',
+  'edit.addVideo': 'Add a video',
+  'edit.aboutYou': 'About you',
+  'edit.bio': 'Bio (optional)',
+  'edit.instagram': 'Instagram (optional)',
+  'edit.transfermarkt': 'Transfermarkt (optional)',
+  'edit.website': 'Website (optional)',
+  'edit.save': 'Save changes',
+  'edit.saving': 'Saving…',
+  'edit.saveError': 'Could not save your changes',
+  'edit.errClub': 'Enter your club (or "Without a club")',
+  'edit.errVideos': 'Video links must start with https://',
+  'edit.errHeight': 'Between 100 and 250 cm',
+  'edit.errWeight': 'Between 30 and 200 kg',
+  'edit.errStats': 'Stats must be whole numbers from 0 to 2000',
+  'edit.errPrev': 'Each previous club needs a name, a start and an end',
+
+  // ---- Delete my profile ----
+  'del.button': 'Delete my profile',
+  'del.header': 'Delete your profile?',
+  'del.body':
+    'This permanently removes your profile and all your data, and it cannot be undone. Enter your password to confirm it is you.',
+  'del.confirm': 'Delete permanently',
+  'del.error': 'Could not delete your profile.',
+  'del.toastTitle': 'Your profile was deleted',
+  'del.toastBody': 'Your account and its data have been removed.',
+
+  // ---- Page not found ----
+  'nf.code': 'Error 404',
+  'nf.title': 'Page not found',
+  'nf.body': 'The page you are looking for does not exist or has moved.',
+  'nf.home': 'Back to home',
+
+  // ---- Privacy policy ----
+  'privacy.title': 'Privacy policy',
+  'privacy.updated': 'Last updated: {date}',
+  'privacy.draft': 'Draft: this text has not yet been reviewed by a legal professional.',
+  'privacy.s1.title': '1. Who we are',
+  'privacy.s1.p1':
+    '{agency} ("we", "us") runs this website and the player platform on it. We decide why and how your personal data is used, which makes us the "controller" under the General Data Protection Regulation (GDPR).',
+  'privacy.s1.p2': 'For any question about your data, write to {email}.',
+  'privacy.s2.title': '2. What data we collect',
+  'privacy.s2.intro': 'When you register and build your profile, we store:',
+  'privacy.s2.li1':
+    'Account details: your email address and your password. The password is stored only in scrambled (hashed) form; we cannot read it.',
+  'privacy.s2.li2':
+    'Personal details: full name, date of birth, nationality, and an optional phone number and profile photo.',
+  'privacy.s2.li3':
+    'Football details: positions, preferred foot, current and previous clubs, career statistics, height and weight, a short bio, links to your highlight videos and social media, and whether you are available for transfer.',
+  'privacy.s2.li4':
+    'Administrative details: when you confirmed that you are 18 or older, the review status of your profile (pending, approved or rejected), and when the profile was created and last changed.',
+  'privacy.s2.p1':
+    'Most of this you enter yourself. Only the registration fields are required; the rest is optional and you choose what to add.',
+  'privacy.s2.p2':
+    'Like most websites, our servers keep technical logs of requests (for example the time and your IP address) to keep the service secure and to find faults. We use your IP address briefly to limit repeated login attempts.',
+  'privacy.s3.title': '3. Why we use your data, and on what basis',
+  'privacy.s3.li1':
+    'To create your account, review your profile and let you manage it. Basis: taking the steps you ask for before and when providing our service (GDPR Art. 6(1)(b)).',
+  'privacy.s3.li2':
+    'To present approved player profiles to football clubs, scouts and similar organisations as part of our agency services. Basis: our service to you, and where required your consent (Art. 6(1)(a)), which you can withdraw at any time.',
+  'privacy.s3.li3':
+    'To keep the platform secure and prevent misuse, including the age check. Basis: our legitimate interest in a safe service (Art. 6(1)(f)).',
+  'privacy.s3.p1': 'We do not sell your data, and we do not use it for advertising.',
+  'privacy.s4.title': '4. Who can see your data',
+  'privacy.s4.li1':
+    'Our own team: administrators can see your full profile in order to review and manage it. Other players cannot see your profile.',
+  'privacy.s4.li2':
+    'Football clubs, scouts and similar organisations: only for profiles we have approved, and only as part of our services to you.',
+  'privacy.s4.li3':
+    'Our service providers ("processors"): the company that hosts the platform and its database. They may process data only on our instructions.',
+  'privacy.s5.title': '5. Age limit',
+  'privacy.s5.p1':
+    'The platform is only for people aged 18 or older. We check the date of birth you enter and you must confirm your age when you register. If we find that someone under 18 has registered, we delete the profile.',
+  'privacy.s6.title': '6. Where your data is stored',
+  'privacy.s6.p1':
+    "Your data is stored on servers in the European Union (the Netherlands). Our hosting provider is a company that may be based outside the EU. Where data could be transferred outside the European Economic Area, we rely on safeguards required by the GDPR, such as the European Commission's standard contractual clauses.",
+  'privacy.s7.title': '7. How long we keep your data',
+  'privacy.s7.p1':
+    'We keep your profile for as long as your account exists. You can delete your account yourself at any time from the My Profile page: this erases your profile and your data from our database.',
+  'privacy.s7.p2':
+    'Our hosting provider keeps backup copies of the database for a limited time, up to about three months. A deleted profile can therefore remain in those backups until they expire. Backups are used only to restore the service after a failure.',
+  'privacy.s8.title': '8. Your rights',
+  'privacy.s8.intro': 'Under the GDPR you have the right to:',
+  'privacy.s8.li1': 'access the data we hold about you;',
+  'privacy.s8.li2': 'correct it (you can edit most of it yourself on the My Profile page);',
+  'privacy.s8.li3': 'have it erased (use "Delete my profile" on the My Profile page);',
+  'privacy.s8.li4': 'restrict or object to some uses of it;',
+  'privacy.s8.li5': 'receive your data in a portable format;',
+  'privacy.s8.li6': 'withdraw consent at any time, where we rely on consent.',
+  'privacy.s8.p1':
+    'To use a right that the website does not offer directly, write to {email}. We aim to answer within one month. You also have the right to complain to your national data protection authority, for example the Autoriteit Persoonsgegevens in the Netherlands.',
+  'privacy.s9.title': '9. Security',
+  'privacy.s9.p1':
+    'Passwords are stored hashed. Connections to the site are encrypted. Access to profiles is limited to our administrators, and repeated login attempts are blocked. No system is perfectly secure, but we take reasonable measures to protect your data.',
+  'privacy.s10.title': '10. Cookies and browser storage',
+  'privacy.s10.p1':
+    'We do not use advertising or tracking cookies, and we do not use analytics. When you log in, your browser stores a login token and your email address so that you stay logged in, and it stores your choice of light or dark display and of language. These are needed for the site to work as you expect, and they are removed when you log out (the display and language choices stay).',
+  'privacy.s11.title': '11. Changes to this policy',
+  'privacy.s11.p1': 'If we change this policy, we will update the date at the top of this page.',
+};
+
+export type TKey = keyof typeof en;

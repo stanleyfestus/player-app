@@ -14,6 +14,8 @@ import {
   useDisclosure,
 } from '@chakra-ui/react';
 import { api } from '../api';
+import { useT } from '../i18n';
+import LanguageSwitch from './LanguageSwitch';
 import { useAuthStore } from '../store/authStore';
 import { AGENCY_NAME } from '../config/site';
 
@@ -100,6 +102,7 @@ export default function Nav() {
   const email = useAuthStore((s) => s.email);
   const logout = useAuthStore((s) => s.logout);
   const navigate = useNavigate();
+  const { t } = useT();
 
   // useColorMode gives the current mode ('light' | 'dark') and a function
   // that flips it. Chakra also saves the choice, so it survives a reload.
@@ -127,7 +130,7 @@ export default function Nav() {
       borderColor="line"
     >
       <Flex align="center" justify="space-between" wrap="wrap" gap={3}>
-        <ChakraLink as={RouterLink} to="/" onClick={onClose} aria-label="Home">
+        <ChakraLink as={RouterLink} to="/" onClick={onClose} aria-label={t('nav.home')}>
           <Image
             src="/favicon.png"
             alt={`${AGENCY_NAME} logo`}
@@ -140,8 +143,9 @@ export default function Nav() {
         {/* Toggle + hamburger sit together. `order` moves the group to the
             far right on wide screens, after the link list. */}
         <HStack spacing={2} order={{ base: 1, md: 3 }}>
+          <LanguageSwitch />
           <IconButton
-            aria-label={`Switch to ${colorMode === 'dark' ? 'light' : 'dark'} mode`}
+            aria-label={colorMode === 'dark' ? t('nav.toLight') : t('nav.toDark')}
             onClick={toggleColorMode}
             {...navButtonProps}
             size="sm"
@@ -149,7 +153,7 @@ export default function Nav() {
             icon={<Box as="span">{colorMode === 'dark' ? '☀' : '☾'}</Box>}
           />
           <IconButton
-            aria-label="Toggle menu"
+            aria-label={t('nav.menu')}
             aria-expanded={isOpen}
             onClick={onToggle}
             display={{ base: 'inline-flex', md: 'none' }}
@@ -171,20 +175,20 @@ export default function Nav() {
           {role === null && (
             <>
               <NavLink to="/register" onClick={onClose}>
-                Register as a Player
+                {t('nav.register')}
               </NavLink>
               <NavLink to="/login" onClick={onClose}>
-                Player Login
+                {t('nav.playerLogin')}
               </NavLink>
               <NavLink to="/admin" onClick={onClose}>
-                Admin
+                {t('nav.admin')}
               </NavLink>
             </>
           )}
 
           {role === 'player' && (
             <NavLink to="/profile" onClick={onClose}>
-              My Profile
+              {t('nav.profile')}
             </NavLink>
           )}
 
@@ -230,7 +234,7 @@ export default function Nav() {
                 {...navButtonProps}
                 onClick={handleLogout}
               >
-                Log out
+                {t('nav.logout')}
               </Button>
             </Flex>
           )}

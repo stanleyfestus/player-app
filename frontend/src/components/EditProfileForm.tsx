@@ -22,6 +22,7 @@ import {
 import { api } from '../api';
 import { POSITIONS } from '../lib/player';
 import AvatarPicker from './AvatarPicker';
+import { positionLabel, translateError, useT, type TFunction } from '../i18n';
 import type { Player, PreferredFoot, UpdatePlayerInput } from '../types';
 
 type PrevClub = { name: string; from: string; to: string };
@@ -99,28 +100,28 @@ function inRange(value: string, min: number, max: number) {
   return Number.isInteger(n) && n >= min && n <= max;
 }
 
-function validate(f: FormState): Errors {
+function validate(f: FormState, t: TFunction): Errors {
   const e: Errors = {};
-  if (!f.fullName.trim()) e.fullName = 'Enter your full name';
-  if (!f.nationality.trim()) e.nationality = 'Enter your nationality';
-  if (!f.mainPosition) e.mainPosition = 'Choose your main position';
-  if (!f.clubName.trim()) e.clubName = 'Enter your club (or "Without a club")';
+  if (!f.fullName.trim()) e.fullName = t('reg.errName');
+  if (!f.nationality.trim()) e.nationality = t('reg.errNationality');
+  if (!f.mainPosition) e.mainPosition = t('reg.errPosition');
+  if (!f.clubName.trim()) e.clubName = t('edit.errClub');
 
   // Highlight videos are optional; only the ones filled in are checked.
   if (f.videos.filter((v) => v.url.trim()).some((v) => !isHttpUrl(v.url.trim())))
-    e.videos = 'Video links must start with https://';
+    e.videos = t('edit.errVideos');
 
-  if (f.height.trim() && !inRange(f.height, 100, 250)) e.height = 'Between 100 and 250 cm';
-  if (f.weight.trim() && !inRange(f.weight, 30, 200)) e.weight = 'Between 30 and 200 kg';
+  if (f.height.trim() && !inRange(f.height, 100, 250)) e.height = t('edit.errHeight');
+  if (f.weight.trim() && !inRange(f.weight, 30, 200)) e.weight = t('edit.errWeight');
 
   for (const key of ['appearances', 'goals', 'assists'] as const) {
-    if (f[key].trim() && !inRange(f[key], 0, 2000)) e.stats = 'Stats must be whole numbers from 0 to 2000';
+    if (f[key].trim() && !inRange(f[key], 0, 2000)) e.stats = t('edit.errStats');
   }
   for (const key of ['instagram', 'transfermarkt', 'website'] as const) {
-    if (f[key].trim() && !isHttpUrl(f[key].trim())) e[key] = 'Enter a link starting with https://';
+    if (f[key].trim() && !isHttpUrl(f[key].trim())) e[key] = t('reg.errLink');
   }
   if (f.previousClubs.some((c) => !c.name.trim() || !c.from.trim() || !c.to.trim()))
-    e.previousClubs = 'Each previous club needs a name, a start and an end';
+    e.previousClubs = t('edit.errPrev');
   return e;
 }
 
@@ -179,6 +180,7 @@ export default function EditProfileForm({
   onSaved: () => void;
 }) {
   const queryClient = useQueryClient();
+  const { t } = useT();
   const [form, setForm] = useState<FormState>(() => fromPlayer(player));
   const [errors, setErrors] = useState<Errors>({});
 
@@ -206,7 +208,7 @@ export default function EditProfileForm({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const found = validate(form);
+    const found = validate(form, t);
     setErrors(found);
     if (Object.keys(found).length === 0) save.mutate(buildPayload(form));
   };
@@ -224,101 +226,113 @@ export default function EditProfileForm({
       <VStack align="stretch" spacing={8}>
         <VStack align="stretch" spacing={4}>
           <Heading as="h3" size="sm">
-            Basics
+            {t('edit.basics')}
           </Heading>
-          {input('Full name', 'fullName')}
-          {input('Nationality', 'nationality')}
+          {input(t('reg.fullName'), 'fullName')}
+          {input(t('reg.nationality'), 'nationality')}
           <AvatarPicker
             name={form.fullName}
             value={form.avatarUrl}
             onChange={(v) => set('avatarUrl', v)}
           />
-          {input('Phone (optional)', 'phone', { type: 'tel' })}
+          {input(t('edit.phone'), 'phone', { type: 'tel' })}
         </VStack>
 
         <VStack align="stretch" spacing={4}>
           <Heading as="h3" size="sm">
-            Playing profile
+            {t('edit.playing')}
           </Heading>
           <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4}>
             <FormControl isInvalid={!!errors.mainPosition}>
-              <FormLabel>Main position</FormLabel>
-              <Select placeholder="Choose…" value={form.mainPosition} onChange={text('mainPosition')}>
+              <FormLabel>{t('reg.mainPosition')}</FormLabel>
+              <Select
+                placeholder={t('reg.choose')}
+                value={form.mainPosition}
+                onChange={text('mainPosition')}
+              >
                 {POSITIONS.map((p) => (
-                  <option key={p}>{p}</option>
+                  <option key={p} value={p}>
+                    {positionLabel(t, p)}
+                  </option>
                 ))}
               </Select>
               <FormErrorMessage>{errors.mainPosition}</FormErrorMessage>
             </FormControl>
             <FormControl>
-              <FormLabel>Second position (optional)</FormLabel>
-              <Select placeholder="None" value={form.secondPosition} onChange={text('secondPosition')}>
+              <FormLabel>{t('reg.secondPosition')}</FormLabel>
+              <Select
+                placeholder={t('reg.none')}
+                value={form.secondPosition}
+                onChange={text('secondPosition')}
+              >
                 {POSITIONS.filter((p) => p !== form.mainPosition).map((p) => (
-                  <option key={p}>{p}</option>
+                  <option key={p} value={p}>
+                    {positionLabel(t, p)}
+                  </option>
                 ))}
               </Select>
             </FormControl>
           </SimpleGrid>
           <FormControl as="fieldset">
-            <FormLabel as="legend">Preferred foot</FormLabel>
+            <FormLabel as="legend">{t('reg.foot')}</FormLabel>
             <RadioGroup value={form.preferredFoot} onChange={(v) => set('preferredFoot', v as PreferredFoot)}>
               <HStack spacing={5}>
-                <Radio value="LEFT">Left</Radio>
-                <Radio value="RIGHT">Right</Radio>
-                <Radio value="BOTH">Both</Radio>
+                <Radio value="LEFT">{t('foot.LEFT')}</Radio>
+                <Radio value="RIGHT">{t('foot.RIGHT')}</Radio>
+                <Radio value="BOTH">{t('foot.BOTH')}</Radio>
               </HStack>
             </RadioGroup>
           </FormControl>
           <SimpleGrid columns={2} spacing={4}>
-            {input('Height (cm)', 'height', { type: 'number', inputMode: 'numeric' })}
-            {input('Weight (kg)', 'weight', { type: 'number', inputMode: 'numeric' })}
+            {input(t('edit.height'), 'height', { type: 'number', inputMode: 'numeric' })}
+            {input(t('edit.weight'), 'weight', { type: 'number', inputMode: 'numeric' })}
           </SimpleGrid>
           <Checkbox
             isChecked={form.isAvailableForTransfer}
             onChange={(e) => set('isAvailableForTransfer', e.target.checked)}
           >
-            I'm available for transfer
+            {t('edit.available')}
           </Checkbox>
         </VStack>
 
         <VStack align="stretch" spacing={4}>
           <Heading as="h3" size="sm">
-            Current club
+            {t('edit.currentClub')}
           </Heading>
-          {input('Club', 'clubName')}
+          {input(t('edit.club'), 'clubName')}
           <SimpleGrid columns={{ base: 1, md: 3 }} spacing={4}>
-            {input('League (optional)', 'clubLeague')}
-            {input('Country (optional)', 'clubCountry')}
-            {input('Since (optional)', 'clubSince', { placeholder: 'e.g. 2023' })}
+            {input(t('edit.league'), 'clubLeague')}
+            {input(t('edit.country'), 'clubCountry')}
+            {input(t('edit.since'), 'clubSince', { placeholder: t('edit.sincePlaceholder') })}
           </SimpleGrid>
         </VStack>
 
         <FormControl isInvalid={!!errors.previousClubs}>
           <Heading as="h3" size="sm" mb={3}>
-            Previous clubs
+            {t('edit.prevClubs')}
           </Heading>
           <VStack align="stretch" spacing={3}>
             {form.previousClubs.map((c, i) => (
               <SimpleGrid key={i} columns={{ base: 1, md: 4 }} spacing={2}>
                 <Input
-                  aria-label={`Previous club ${i + 1} name`}
-                  placeholder="Club"
+                  aria-label={t('edit.prevNameAria', { n: i + 1 })}
+                  placeholder={t('edit.prevName')}
                   value={c.name}
                   onChange={(e) =>
                     set('previousClubs', form.previousClubs.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))
                   }
                 />
                 <Input
-                  aria-label={`Previous club ${i + 1} from`}
-                  placeholder="From (e.g. 2019)"
+                  aria-label={t('edit.prevFromAria', { n: i + 1 })}
+                  placeholder={t('edit.prevFrom')}
                   value={c.from}
                   onChange={(e) =>
                     set('previousClubs', form.previousClubs.map((x, j) => (j === i ? { ...x, from: e.target.value } : x)))
                   }
                 />
                 <Input
-                  aria-label={`Previous club ${i + 1} to`}
-                  placeholder="To (e.g. 2022)"
+                  aria-label={t('edit.prevToAria', { n: i + 1 })}
+                  placeholder={t('edit.prevTo')}
                   value={c.to}
                   onChange={(e) =>
                     set('previousClubs', form.previousClubs.map((x, j) => (j === i ? { ...x, to: e.target.value } : x)))
@@ -329,7 +343,7 @@ export default function EditProfileForm({
                   colorScheme="red"
                   onClick={() => set('previousClubs', form.previousClubs.filter((_, j) => j !== i))}
                 >
-                  Remove
+                  {t('common.remove')}
                 </Button>
               </SimpleGrid>
             ))}
@@ -338,7 +352,7 @@ export default function EditProfileForm({
               alignSelf="flex-start"
               onClick={() => set('previousClubs', [...form.previousClubs, { name: '', from: '', to: '' }])}
             >
-              Add a previous club
+              {t('edit.addPrev')}
             </Button>
           </VStack>
           <FormErrorMessage>{errors.previousClubs}</FormErrorMessage>
@@ -346,25 +360,25 @@ export default function EditProfileForm({
 
         <FormControl isInvalid={!!errors.stats}>
           <Heading as="h3" size="sm" mb={3}>
-            Career stats
+            {t('pv.stats')}
           </Heading>
           <SimpleGrid columns={3} spacing={4}>
-            {input('Appearances', 'appearances', { type: 'number', inputMode: 'numeric' })}
-            {input('Goals', 'goals', { type: 'number', inputMode: 'numeric' })}
-            {input('Assists', 'assists', { type: 'number', inputMode: 'numeric' })}
+            {input(t('pv.appearances'), 'appearances', { type: 'number', inputMode: 'numeric' })}
+            {input(t('pv.goals'), 'goals', { type: 'number', inputMode: 'numeric' })}
+            {input(t('pv.assists'), 'assists', { type: 'number', inputMode: 'numeric' })}
           </SimpleGrid>
           <FormErrorMessage>{errors.stats}</FormErrorMessage>
         </FormControl>
 
         <FormControl isInvalid={!!errors.videos}>
           <Heading as="h3" size="sm" mb={3}>
-            Highlight videos (optional)
+            {t('edit.videos')}
           </Heading>
           <VStack align="stretch" spacing={3}>
             {form.videos.map((v, i) => (
               <SimpleGrid key={i} columns={{ base: 1, md: 3 }} spacing={2}>
                 <Input
-                  aria-label={`Video ${i + 1} link`}
+                  aria-label={t('edit.videoLink', { n: i + 1 })}
                   placeholder="https://"
                   value={v.url}
                   onChange={(e) =>
@@ -372,8 +386,8 @@ export default function EditProfileForm({
                   }
                 />
                 <Input
-                  aria-label={`Video ${i + 1} title`}
-                  placeholder="Title (optional)"
+                  aria-label={t('edit.videoTitle', { n: i + 1 })}
+                  placeholder={t('edit.titleOptional')}
                   value={v.title}
                   onChange={(e) =>
                     set('videos', form.videos.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))
@@ -384,7 +398,7 @@ export default function EditProfileForm({
                   colorScheme="red"
                   onClick={() => set('videos', form.videos.filter((_, j) => j !== i))}
                 >
-                  Remove
+                  {t('common.remove')}
                 </Button>
               </SimpleGrid>
             ))}
@@ -394,7 +408,7 @@ export default function EditProfileForm({
                 alignSelf="flex-start"
                 onClick={() => set('videos', [...form.videos, { title: '', url: '' }])}
               >
-                Add a video
+                {t('edit.addVideo')}
               </Button>
             )}
           </VStack>
@@ -403,30 +417,30 @@ export default function EditProfileForm({
 
         <VStack align="stretch" spacing={4}>
           <Heading as="h3" size="sm">
-            About you
+            {t('edit.aboutYou')}
           </Heading>
           <FormControl>
-            <FormLabel>Bio (optional)</FormLabel>
+            <FormLabel>{t('edit.bio')}</FormLabel>
             <Textarea rows={4} maxLength={1000} value={form.bio} onChange={text('bio')} />
           </FormControl>
-          {input('Instagram (optional)', 'instagram', { placeholder: 'https://' })}
-          {input('Transfermarkt (optional)', 'transfermarkt', { placeholder: 'https://' })}
-          {input('Website (optional)', 'website', { placeholder: 'https://' })}
+          {input(t('edit.instagram'), 'instagram', { placeholder: 'https://' })}
+          {input(t('edit.transfermarkt'), 'transfermarkt', { placeholder: 'https://' })}
+          {input(t('edit.website'), 'website', { placeholder: 'https://' })}
         </VStack>
 
         {save.isError && (
           <Alert status="error" borderRadius="md">
             <AlertIcon />
-            {save.error instanceof Error ? save.error.message : 'Could not save your changes'}
+            {save.error instanceof Error ? translateError(save.error, t) : t('edit.saveError')}
           </Alert>
         )}
 
         <HStack spacing={3}>
-          <Button type="submit" size="lg" isLoading={save.isPending} loadingText="Saving…">
-            Save changes
+          <Button type="submit" size="lg" isLoading={save.isPending} loadingText={t('edit.saving')}>
+            {t('edit.save')}
           </Button>
           <Button variant="outline" size="lg" onClick={onCancel}>
-            Cancel
+            {t('common.cancel')}
           </Button>
         </HStack>
       </VStack>

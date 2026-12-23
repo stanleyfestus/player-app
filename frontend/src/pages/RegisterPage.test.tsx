@@ -6,6 +6,7 @@ import { beforeEach, describe, it, expect, vi } from 'vitest';
 import RegisterPage from './RegisterPage';
 import { api } from '../api';
 import theme from '../theme';
+import { useLangStore } from '../i18n';
 
 // We don't want these tests to make real network requests to a backend
 // that may not even be running. vi.mock replaces the whole '../api'
@@ -81,6 +82,7 @@ describe('RegisterPage', () => {
     // Start every test with a clean mock — otherwise calls from one test
     // are still recorded in the next one.
     registerPlayer.mockReset();
+    useLangStore.getState().setLang('en'); // every test starts in English
   });
 
   it('submits everything the player entered, across all three steps', async () => {
@@ -152,6 +154,21 @@ describe('RegisterPage', () => {
     await fillFootballStep(user, { confirmAdult: true, video: '' });
 
     expect(registerPlayer.mock.calls[0][0].avatarUrl).toBe('data:image/jpeg;base64,/9j/4AAQ');
+  });
+
+  it('shows the form in Dutch, with Dutch error messages', async () => {
+    useLangStore.getState().setLang('nl');
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(screen.getByText(/stap 1 van 3: account/i)).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/volledige naam/i), 'Alex Doe');
+    await user.type(screen.getByLabelText(/^e-mail$/i), 'alex@example.com');
+    await user.type(screen.getByLabelText(/^wachtwoord$/i), 'kort');
+    await user.click(screen.getByRole('button', { name: /volgende/i }));
+
+    expect(await screen.findByText(/gebruik minimaal 8 tekens/i)).toBeInTheDocument();
+    expect(registerPlayer).not.toHaveBeenCalled();
   });
 
   it('does not move past step 1 when the password is too short', async () => {

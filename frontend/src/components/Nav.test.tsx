@@ -1,10 +1,12 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import Nav from './Nav';
 import { api } from '../api';
 import { useAuthStore } from '../store/authStore';
+import { useLangStore } from '../i18n';
 
 // Only a logged-in admin's nav asks the server for the "waiting for review"
 // number, so that one call is faked here.
@@ -37,6 +39,9 @@ describe('Nav', () => {
     // itself does: through the store's own API, not by poking
     // localStorage and hoping something re-reads it.
     useAuthStore.setState({ token: null, role: null, email: null });
+    // Back to English, so a language test can't leak into the next test.
+    useLangStore.getState().setLang('en');
+    localStorage.removeItem('lang');
   });
 
   it('shows the logged-out links and no logout button when nobody is signed in', () => {
@@ -72,6 +77,22 @@ describe('Nav', () => {
     expect(screen.getByText('Player Directory')).toBeInTheDocument();
     expect(screen.getByText('Admin Dashboard')).toBeInTheDocument();
     expect(screen.queryByText('My Profile')).not.toBeInTheDocument();
+  });
+
+  it('switches the nav to Dutch and back with the NL / EN buttons', async () => {
+    const user = userEvent.setup();
+    renderNav();
+
+    expect(screen.getByText('Register as a Player')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Nederlands' }));
+    expect(screen.getByText('Registreer als speler')).toBeInTheDocument();
+    expect(screen.queryByText('Register as a Player')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Nederlands' })).toHaveAttribute('aria-pressed', 'true');
+    expect(localStorage.getItem('lang')).toBe('nl');
+
+    await user.click(screen.getByRole('button', { name: 'English' }));
+    expect(screen.getByText('Register as a Player')).toBeInTheDocument();
   });
 
   it('shows how many profiles are waiting next to Admin Dashboard', async () => {
