@@ -60,7 +60,7 @@ export const nl: Record<TKey, string> = {
   'error.generic': 'Er ging iets mis',
 
   // ---- Homepage ----
-  'home.heroTitle': 'Waar voetbaltalent wordt gezien.',
+  'home.heroTitle': 'Waar voetbaltalent gezien wordt.',
   'home.tagline': 'Een plek waar spelers gezien, beoordeeld en ontdekt worden.',
   'home.ageLabel': 'Spelers van 18 jaar en ouder',
   'home.intro':

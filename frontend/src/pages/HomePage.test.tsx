@@ -34,7 +34,7 @@ describe('HomePage', () => {
     useLangStore.getState().setLang('nl');
     renderHome();
     expect(
-      screen.getByRole('heading', { name: /waar voetbaltalent wordt gezien/i }),
+      screen.getByRole('heading', { name: /waar voetbaltalent gezien wordt/i }),
     ).toBeInTheDocument();
     expect(screen.getByText(/registreer als speler/i)).toBeInTheDocument();
   });

@@ -287,7 +287,13 @@ export default function HomePage() {
               md: 'clamp(3.2rem, 12vw, 10rem)',
             }}
             lineHeight="0.92"
-            maxW={{ base: '100%', md: '70%' }}
+            // Full width, and never break INSIDE a word: the longest word
+            // ("VOETBALTALENT", about 5.8 times the font size wide) must stay
+            // on one line. The sizes above are chosen so it always fits.
+            maxW="100%"
+            overflowWrap="normal"
+            wordBreak="normal"
+            sx={{ hyphens: 'none' }}
           >
             {t('home.heroTitle')}
           </Heading>
