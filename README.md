@@ -122,3 +122,5 @@ the approve/reject buttons on `/admin/dashboard`.
 # Player
 email samuel.okwaraji@naija.com
 password samuel.okwaraji
+rashidi.yekini@supereagles.com
+rashidi.yekini
