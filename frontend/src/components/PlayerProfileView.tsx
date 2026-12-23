@@ -167,15 +167,18 @@ export default function PlayerProfileView({ player }: { player: Player }) {
         </Section>
       )}
 
-      <Section title="Videos">
-        <VStack align="stretch" spacing={1}>
-          {player.videos.map((v, i) => (
-            <Link key={v.url} href={v.url} isExternal color="accent">
-              {v.title || `Highlight video ${i + 1}`}
-            </Link>
-          ))}
-        </VStack>
-      </Section>
+      {/* Videos are optional, so the section only appears when there are some. */}
+      {player.videos.length > 0 && (
+        <Section title="Videos">
+          <VStack align="stretch" spacing={1}>
+            {player.videos.map((v, i) => (
+              <Link key={v.url} href={v.url} isExternal color="accent">
+                {v.title || `Highlight video ${i + 1}`}
+              </Link>
+            ))}
+          </VStack>
+        </Section>
+      )}
 
       {links.length > 0 && (
         <Section title="Links">

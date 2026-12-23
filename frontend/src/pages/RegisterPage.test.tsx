@@ -16,6 +16,12 @@ vi.mock('../api', () => ({
   },
 }));
 
+// jsdom cannot decode or draw images, so the photo shrinking is faked: it
+// just returns a small data URL. (The real function is in lib/avatar.ts.)
+vi.mock('../lib/avatar', () => ({
+  resizeImageToDataUrl: vi.fn().mockResolvedValue('data:image/jpeg;base64,/9j/4AAQ'),
+}));
+
 const registerPlayer = api.registerPlayer as ReturnType<typeof vi.fn>;
 
 function renderPage() {
@@ -49,15 +55,18 @@ async function fillAboutStep(
 
 async function fillFootballStep(
   user: ReturnType<typeof userEvent.setup>,
-  { confirmAdult, acceptPrivacy = true }: { confirmAdult: boolean; acceptPrivacy?: boolean },
+  {
+    confirmAdult,
+    acceptPrivacy = true,
+    video = 'https://youtu.be/abc123',
+  }: { confirmAdult: boolean; acceptPrivacy?: boolean; video?: string },
 ) {
   await user.selectOptions(screen.getByLabelText(/main position/i), 'Striker');
   await user.click(screen.getByLabelText('Right'));
   await user.type(screen.getByLabelText(/current club/i), 'HJK');
-  await user.type(
-    screen.getByLabelText(/highlight video link/i),
-    'https://youtu.be/abc123',
-  );
+  if (video) {
+    await user.type(screen.getByLabelText(/highlight video link/i), video);
+  }
   if (confirmAdult) {
     await user.click(screen.getByLabelText(/i confirm that i am/i));
   }
@@ -96,6 +105,53 @@ describe('RegisterPage', () => {
       confirmAdult: true,
     });
     expect(await screen.findByText(/pending review/i)).toBeInTheDocument();
+  });
+
+  it('registers without a highlight video link and sends no videos', async () => {
+    const user = userEvent.setup();
+    registerPlayer.mockResolvedValue({});
+    renderPage();
+
+    await fillAccountStep(user);
+    await fillAboutStep(user, '1999-05-01');
+    await fillFootballStep(user, { confirmAdult: true, video: '' });
+
+    expect(await screen.findByText(/pending review/i)).toBeInTheDocument();
+    const sent = registerPlayer.mock.calls[0][0];
+    expect(sent).not.toHaveProperty('videos');
+    expect(sent).not.toHaveProperty('avatarUrl');
+  });
+
+  it('still rejects a highlight link that is typed but is not a link', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await fillAccountStep(user);
+    await fillAboutStep(user, '1999-05-01');
+    await fillFootballStep(user, { confirmAdult: true, video: 'not a link' });
+
+    expect(await screen.findByText(/link starting with https/i)).toBeInTheDocument();
+    expect(registerPlayer).not.toHaveBeenCalled();
+  });
+
+  it('sends the uploaded photo, already shrunk, with the registration', async () => {
+    const user = userEvent.setup();
+    registerPlayer.mockResolvedValue({});
+    renderPage();
+
+    await fillAccountStep(user);
+    await user.type(screen.getByLabelText(/date of birth/i), '1999-05-01');
+    await user.type(screen.getByLabelText(/nationality/i), 'Finnish');
+    await user.upload(
+      screen.getByLabelText(/upload photo/i),
+      new File(['x'], 'me.jpg', { type: 'image/jpeg' }),
+    );
+    // "Change photo" is a <label> styled as a button, so find it by its text.
+    expect(await screen.findByText(/change photo/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /next/i }));
+    await fillFootballStep(user, { confirmAdult: true, video: '' });
+
+    expect(registerPlayer.mock.calls[0][0].avatarUrl).toBe('data:image/jpeg;base64,/9j/4AAQ');
   });
 
   it('does not move past step 1 when the password is too short', async () => {

@@ -3,7 +3,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Alert,
   AlertIcon,
-  Avatar,
   Box,
   Button,
   Checkbox,
@@ -22,7 +21,7 @@ import {
 } from '@chakra-ui/react';
 import { api } from '../api';
 import { POSITIONS } from '../lib/player';
-import { resizeImageToDataUrl } from '../lib/avatar';
+import AvatarPicker from './AvatarPicker';
 import type { Player, PreferredFoot, UpdatePlayerInput } from '../types';
 
 type PrevClub = { name: string; from: string; to: string };
@@ -107,9 +106,8 @@ function validate(f: FormState): Errors {
   if (!f.mainPosition) e.mainPosition = 'Choose your main position';
   if (!f.clubName.trim()) e.clubName = 'Enter your club (or "Without a club")';
 
-  const filledVideos = f.videos.filter((v) => v.url.trim());
-  if (filledVideos.length === 0) e.videos = 'Keep at least one highlight video';
-  else if (filledVideos.some((v) => !isHttpUrl(v.url.trim())))
+  // Highlight videos are optional; only the ones filled in are checked.
+  if (f.videos.filter((v) => v.url.trim()).some((v) => !isHttpUrl(v.url.trim())))
     e.videos = 'Video links must start with https://';
 
   if (f.height.trim() && !inRange(f.height, 100, 250)) e.height = 'Between 100 and 250 cm';
@@ -206,20 +204,6 @@ export default function EditProfileForm({
     (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
       set(key, e.target.value as never);
 
-  const onPickPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = ''; // lets the same file be picked again later
-    if (!file) return;
-    try {
-      set('avatarUrl', await resizeImageToDataUrl(file));
-    } catch (err) {
-      setErrors((prev) => ({
-        ...prev,
-        avatarUrl: err instanceof Error ? err.message : 'Could not use that image',
-      }));
-    }
-  };
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const found = validate(form);
@@ -244,31 +228,11 @@ export default function EditProfileForm({
           </Heading>
           {input('Full name', 'fullName')}
           {input('Nationality', 'nationality')}
-          <FormControl isInvalid={!!errors.avatarUrl}>
-            <FormLabel>Profile photo (optional)</FormLabel>
-            <HStack spacing={4}>
-              <Avatar size="xl" name={form.fullName} src={form.avatarUrl || undefined} />
-              <VStack align="flex-start" spacing={2}>
-                <Button as="label" htmlFor="avatar-upload" variant="outline" cursor="pointer">
-                  {form.avatarUrl ? 'Change photo' : 'Choose photo'}
-                </Button>
-                <Input
-                  id="avatar-upload"
-                  type="file"
-                  accept="image/*"
-                  display="none"
-                  aria-label="Upload photo"
-                  onChange={onPickPhoto}
-                />
-                {form.avatarUrl && (
-                  <Button size="sm" variant="ghost" onClick={() => set('avatarUrl', '')}>
-                    Remove photo
-                  </Button>
-                )}
-              </VStack>
-            </HStack>
-            <FormErrorMessage>{errors.avatarUrl}</FormErrorMessage>
-          </FormControl>
+          <AvatarPicker
+            name={form.fullName}
+            value={form.avatarUrl}
+            onChange={(v) => set('avatarUrl', v)}
+          />
           {input('Phone (optional)', 'phone', { type: 'tel' })}
         </VStack>
 
@@ -394,7 +358,7 @@ export default function EditProfileForm({
 
         <FormControl isInvalid={!!errors.videos}>
           <Heading as="h3" size="sm" mb={3}>
-            Highlight videos
+            Highlight videos (optional)
           </Heading>
           <VStack align="stretch" spacing={3}>
             {form.videos.map((v, i) => (
@@ -415,15 +379,13 @@ export default function EditProfileForm({
                     set('videos', form.videos.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))
                   }
                 />
-                {form.videos.length > 1 && (
-                  <Button
-                    variant="outline"
-                    colorScheme="red"
-                    onClick={() => set('videos', form.videos.filter((_, j) => j !== i))}
-                  >
-                    Remove
-                  </Button>
-                )}
+                <Button
+                  variant="outline"
+                  colorScheme="red"
+                  onClick={() => set('videos', form.videos.filter((_, j) => j !== i))}
+                >
+                  Remove
+                </Button>
               </SimpleGrid>
             ))}
             {form.videos.length < 5 && (

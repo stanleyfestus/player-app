@@ -74,7 +74,8 @@ export class PlayersService {
         positions: dto.positions,
         preferredFoot: dto.preferredFoot,
         currentClub: { name: dto.currentClub.name },
-        videos: dto.videos.map((v) => ({ title: v.title, url: v.url })),
+        videos: (dto.videos ?? []).map((v) => ({ title: v.title, url: v.url })),
+        avatarUrl: dto.avatarUrl,
         // Everyone starts with zeroed stats; players update them later.
         careerStats: { appearances: 0, goals: 0, assists: 0 },
         confirmedAdultAt: new Date(),

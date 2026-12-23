@@ -22,6 +22,7 @@ import {
   VStack,
 } from '@chakra-ui/react';
 import { api } from '../api';
+import AvatarPicker from '../components/AvatarPicker';
 import PasswordInput from '../components/PasswordInput';
 import { isAdult, MINIMUM_AGE, POSITIONS } from '../lib/player';
 import type { PreferredFoot } from '../types';
@@ -40,7 +41,8 @@ type FormState = {
   preferredFoot: PreferredFoot | '';
   clubName: string;
   withoutClub: boolean;
-  videoUrl: string;
+  videoUrl: string; // optional
+  avatarUrl: string; // optional; a small data URL made by AvatarPicker
   confirmAdult: boolean;
   // Only a tick-box on this form: "I have read the privacy policy". It is
   // checked here and is not sent to the server.
@@ -61,6 +63,7 @@ const EMPTY: FormState = {
   clubName: '',
   withoutClub: false,
   videoUrl: '',
+  avatarUrl: '',
   confirmAdult: false,
   acceptPrivacy: false,
 };
@@ -95,7 +98,8 @@ function validateStep(step: number, f: FormState): Errors {
     if (!f.preferredFoot) e.preferredFoot = 'Choose your preferred foot';
     if (!f.withoutClub && !f.clubName.trim())
       e.clubName = 'Enter your club, or tick "I don\'t have a club"';
-    if (!isHttpUrl(f.videoUrl))
+    // The highlight link is optional; if one is typed it must be a real link.
+    if (f.videoUrl.trim() && !isHttpUrl(f.videoUrl.trim()))
       e.videoUrl = 'Enter a link starting with https://';
     if (!f.confirmAdult)
       e.confirmAdult = `Please confirm that you are ${MINIMUM_AGE} or older`;
@@ -163,7 +167,9 @@ export default function RegisterPage() {
         currentClub: {
           name: form.withoutClub ? 'Without a club' : form.clubName.trim(),
         },
-        videos: [{ url: form.videoUrl.trim() }],
+        // Both are optional, so they are only sent when filled in.
+        ...(form.videoUrl.trim() && { videos: [{ url: form.videoUrl.trim() }] }),
+        ...(form.avatarUrl && { avatarUrl: form.avatarUrl }),
         confirmAdult: form.confirmAdult,
       });
       setStatus('done');
@@ -271,6 +277,11 @@ export default function RegisterPage() {
             <Input value={form.nationality} onChange={onText('nationality')} />
             <FormErrorMessage>{errors.nationality}</FormErrorMessage>
           </FormControl>
+          <AvatarPicker
+            name={form.fullName}
+            value={form.avatarUrl}
+            onChange={(v) => set('avatarUrl', v)}
+          />
         </VStack>
 
         {/* STEP 3 — Football */}
@@ -335,7 +346,7 @@ export default function RegisterPage() {
             <FormErrorMessage>{errors.clubName}</FormErrorMessage>
           </FormControl>
           <FormControl isInvalid={!!errors.videoUrl}>
-            <FormLabel>Highlight video link</FormLabel>
+            <FormLabel>Highlight video link (optional)</FormLabel>
             <Input
               type="url"
               placeholder="https://"

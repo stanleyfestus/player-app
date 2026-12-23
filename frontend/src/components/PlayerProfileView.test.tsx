@@ -54,6 +54,16 @@ describe('PlayerProfileView', () => {
     expect(screen.getByText('+358 40 123 4567')).toBeInTheDocument();
   });
 
+  it('shows the Videos section only when the player has added a video', () => {
+    const { unmount } = renderView(basePlayer);
+    expect(screen.getByText('Videos')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /highlight video 1/i })).toBeInTheDocument();
+    unmount();
+
+    renderView({ ...basePlayer, videos: [] });
+    expect(screen.queryByText('Videos')).not.toBeInTheDocument();
+  });
+
   it('lists a field the frontend does not know about under "Other information"', () => {
     // Simulates the backend adding a new field later, before the
     // frontend has a dedicated place for it.

@@ -104,6 +104,21 @@ describe('PlayersService', () => {
       expect(saved.confirmedAdultAt).toBeInstanceOf(Date);
       expect(result).not.toHaveProperty('passwordHash');
     });
+
+    it('registers a player with no videos, storing an empty list, and keeps the photo', async () => {
+      prisma.player.findUnique.mockResolvedValue(null);
+      prisma.player.create.mockImplementation(async ({ data }) => ({ id: '1', ...data }));
+
+      const { videos, ...withoutVideos } = validDto;
+      await service.create({
+        ...withoutVideos,
+        avatarUrl: 'data:image/jpeg;base64,/9j/4AAQSkZJRg==',
+      });
+
+      const saved = prisma.player.create.mock.calls[0][0].data;
+      expect(saved.videos).toEqual([]);
+      expect(saved.avatarUrl).toBe('data:image/jpeg;base64,/9j/4AAQSkZJRg==');
+    });
   });
 
   describe('findAll', () => {

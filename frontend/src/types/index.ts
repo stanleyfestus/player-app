@@ -86,7 +86,8 @@ export interface CreatePlayerInput {
   positions: string[]; // at least one; first = main position
   preferredFoot: PreferredFoot;
   currentClub: { name: string }; // name 'Without a club' if none
-  videos: { title?: string; url: string }[]; // at least one highlight video
+  videos?: { title?: string; url: string }[]; // optional highlight videos
+  avatarUrl?: string; // optional profile photo (already shrunk by the browser)
 
   // "I confirm I am 18 or older" — must be true
   confirmAdult: boolean;

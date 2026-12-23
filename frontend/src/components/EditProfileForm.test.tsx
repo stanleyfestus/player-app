@@ -78,6 +78,18 @@ describe('EditProfileForm', () => {
     await vi.waitFor(() => expect(onSaved).toHaveBeenCalled());
   });
 
+  it('lets the player remove their only video: highlight videos are optional', async () => {
+    const user = userEvent.setup();
+    updateMyProfile.mockResolvedValue({});
+    renderForm();
+
+    await user.click(screen.getByRole('button', { name: /^remove$/i }));
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+    await vi.waitFor(() => expect(updateMyProfile).toHaveBeenCalled());
+    expect(updateMyProfile.mock.calls[0][0].videos).toEqual([]);
+  });
+
   it('does not save an invalid height', async () => {
     const user = userEvent.setup();
     renderForm();

@@ -7,6 +7,12 @@ async function errorsFor(body: object) {
   return validate(plainToInstance(UpdatePlayerDto, body));
 }
 
+describe('UpdatePlayerDto videos', () => {
+  it('accepts an empty list: highlight videos are optional', async () => {
+    expect(await errorsFor({ videos: [] })).toHaveLength(0);
+  });
+});
+
 describe('UpdatePlayerDto avatarUrl', () => {
   it('accepts a normal https link', async () => {
     expect(await errorsFor({ avatarUrl: 'https://example.com/me.jpg' })).toHaveLength(0);

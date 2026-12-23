@@ -15,7 +15,14 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import { PREFERRED_FEET, PreferredFoot, VideoDto } from './player-parts.dto';
+import {
+  AVATAR_MAX_LENGTH,
+  AVATAR_MESSAGE,
+  AVATAR_PATTERN,
+  PREFERRED_FEET,
+  PreferredFoot,
+  VideoDto,
+} from './player-parts.dto';
 
 // Everything below is OPTIONAL: PATCH /players/me only changes the fields
 // that are sent. `null` means "clear this field"; leaving a field out
@@ -121,22 +128,20 @@ export class UpdatePlayerDto {
   @Type(() => CurrentClubUpdateDto)
   currentClub?: CurrentClubUpdateDto;
 
+  // Highlight videos are optional: an empty list ([]) is allowed and means
+  // "no videos".
   @IsOptional()
   @IsArray()
-  @ArrayMinSize(1)
   @ArrayMaxSize(5)
   @ValidateNested({ each: true })
   @Type(() => VideoDto)
   videos?: VideoDto[];
 
-  // Either a normal https link, or a small image uploaded from the player's
-  // device (the browser shrinks it to ~256px and sends it as a data URL).
-  // The length cap keeps it under Express's default 100 kB body limit.
+  // Either a normal https link, or a small uploaded image (see
+  // AVATAR_PATTERN in player-parts.dto.ts).
   @IsOptional()
-  @Matches(/^(https?:\/\/\S+|data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+)$/, {
-    message: 'avatarUrl must be an https link or a small png/jpeg/webp image',
-  })
-  @MaxLength(90000)
+  @Matches(AVATAR_PATTERN, { message: AVATAR_MESSAGE })
+  @MaxLength(AVATAR_MAX_LENGTH)
   avatarUrl?: string | null;
 
   @IsOptional()
