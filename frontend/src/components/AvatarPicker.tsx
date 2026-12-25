@@ -10,13 +10,15 @@ import {
   Input,
   VStack,
 } from '@chakra-ui/react';
-import { resizeImageToDataUrl } from '../lib/avatar';
+import AvatarCropper from './AvatarCropper';
 import { translateError, useT } from '../i18n';
 
 // "Choose photo" button + preview, used on the registration form and in
-// My Profile -> Edit. The picked image is shrunk in the browser to a small
-// square (see lib/avatar.ts) before it is handed to `onChange` as a data URL,
-// so nothing large is ever uploaded. `value` is '' when there is no photo.
+// My Profile -> Edit. After a photo is picked, the cropper window lets the
+// player move and zoom it so the face sits in the frame. The chosen part is
+// then shrunk in the browser to a small square (see lib/avatar.ts) and handed
+// to `onChange` as a data URL, so nothing large is ever uploaded. `value` is
+// '' when there is no photo.
 export default function AvatarPicker({
   name,
   value,
@@ -27,18 +29,19 @@ export default function AvatarPicker({
   onChange: (dataUrl: string) => void;
 }) {
   const [error, setError] = useState('');
+  const [picked, setPicked] = useState<File | null>(null); // open in the cropper
   const { t } = useT();
 
-  const onPick = async (e: ChangeEvent<HTMLInputElement>) => {
+  const onPick = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = ''; // lets the same file be picked again later
     if (!file) return;
     setError('');
-    try {
-      onChange(await resizeImageToDataUrl(file));
-    } catch (err) {
-      setError(translateError(err, t));
+    if (!file.type.startsWith('image/')) {
+      setError(translateError(new Error('Please choose an image file'), t));
+      return;
     }
+    setPicked(file);
   };
 
   return (
@@ -67,6 +70,18 @@ export default function AvatarPicker({
       </HStack>
       <FormHelperText>{t('avatar.help')}</FormHelperText>
       <FormErrorMessage>{error}</FormErrorMessage>
+      <AvatarCropper
+        file={picked}
+        onCancel={() => setPicked(null)}
+        onDone={(dataUrl) => {
+          onChange(dataUrl);
+          setPicked(null);
+        }}
+        onError={(err) => {
+          setError(translateError(err, t));
+          setPicked(null);
+        }}
+      />
     </FormControl>
   );
 }

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { ChakraProvider } from '@chakra-ui/react';
@@ -17,10 +17,18 @@ vi.mock('../api', () => ({
   },
 }));
 
-// jsdom cannot decode or draw images, so the photo shrinking is faked: it
-// just returns a small data URL. (The real function is in lib/avatar.ts.)
-vi.mock('../lib/avatar', () => ({
-  resizeImageToDataUrl: vi.fn().mockResolvedValue('data:image/jpeg;base64,/9j/4AAQ'),
+// jsdom cannot decode or draw images, so opening and cutting the photo are
+// faked: the "loaded" photo is 800x600 and the cut-out is a small data URL.
+// The crop maths stays real. (The real functions are in lib/avatar.ts.)
+vi.mock('../lib/avatar', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/avatar')>()),
+  loadImageFromFile: vi.fn().mockResolvedValue({
+    element: { src: 'blob:fake' },
+    width: 800,
+    height: 600,
+    release: () => {},
+  }),
+  cropToDataUrl: vi.fn().mockReturnValue('data:image/jpeg;base64,/9j/4AAQ'),
 }));
 
 const registerPlayer = api.registerPlayer as ReturnType<typeof vi.fn>;
@@ -136,7 +144,7 @@ describe('RegisterPage', () => {
     expect(registerPlayer).not.toHaveBeenCalled();
   });
 
-  it('sends the uploaded photo, already shrunk, with the registration', async () => {
+  it('sends the photo the player positioned, already shrunk, with the registration', async () => {
     const user = userEvent.setup();
     registerPlayer.mockResolvedValue({});
     renderPage();
@@ -148,6 +156,10 @@ describe('RegisterPage', () => {
       screen.getByLabelText(/upload photo/i),
       new File(['x'], 'me.jpg', { type: 'image/jpeg' }),
     );
+    // The cropper window opens; the photo is accepted as it is positioned.
+    const usePhoto = await screen.findByRole('button', { name: /use photo/i });
+    await waitFor(() => expect(usePhoto).toBeEnabled());
+    await user.click(usePhoto);
     // "Change photo" is a <label> styled as a button, so find it by its text.
     expect(await screen.findByText(/change photo/i)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /next/i }));
